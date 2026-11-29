@@ -32,3 +32,12 @@ VALUES (2, 'gray-test-release', 'gray-test', 'SampleApp', 'gray-test', 'applicat
 INSERT INTO `GrayReleaseRule` (`AppId`, `ClusterName`, `NamespaceName`, `BranchName`, `Rules`, `ReleaseId`)
 VALUES ('SampleApp', 'default', 'application', 'gray-test',
         '[{"clientAppId":"SampleApp","clientLabelList":["canary &/+"]}]', 2);
+INSERT INTO AppNamespace (Name, AppId, Format) VALUES ('settings.json', 'SampleApp', 'json');
+INSERT INTO `Release` (Id, ReleaseKey, Name, AppId, ClusterName, NamespaceName, Configurations)
+VALUES (3, 'json-normal', 'json-normal', 'SampleApp', 'default', 'settings.json',
+        JSON_OBJECT('content', '{"feature":{"mode":"normal"}}')),
+       (4, 'json-gray', 'json-gray', 'SampleApp', 'gray-test', 'settings.json',
+        JSON_OBJECT('content', '{"feature":{"mode":"canary"}}'));
+INSERT INTO GrayReleaseRule (AppId, ClusterName, NamespaceName, BranchName, Rules, ReleaseId)
+VALUES ('SampleApp', 'default', 'settings.json', 'gray-test',
+        '[{"clientAppId":"SampleApp","clientLabelList":["canary &/+"]}]', 4);

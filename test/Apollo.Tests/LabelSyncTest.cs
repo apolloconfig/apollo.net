@@ -1,5 +1,6 @@
 using Com.Ctrip.Framework.Apollo;
 using Com.Ctrip.Framework.Apollo.Core.Dto;
+using Com.Ctrip.Framework.Apollo.ConfigAdapter;
 using Com.Ctrip.Framework.Apollo.Internals;
 using Com.Ctrip.Framework.Apollo.Util.Http;
 using Moq;
@@ -77,6 +78,8 @@ public class LabelSyncTest
         Assert.Equal("777", await ReadValue("canary &/+"));
         Assert.Equal("100", await ReadValue("other"));
         Assert.Equal("100", await ReadValue(null));
+        Assert.Equal("canary", await ReadJsonMode("canary &/+"));
+        Assert.Equal("normal", await ReadJsonMode(null));
 
         async Task<string?> ReadValue(string? label)
         {
@@ -95,6 +98,27 @@ public class LabelSyncTest
             using var repository = new RemoteConfigRepository("application", options.Object, http, locator, polling);
             await repository.Initialize();
             return repository.GetConfig().GetProperty("MaxValue");
+        }
+
+        async Task<string?> ReadJsonMode(string? label)
+        {
+            var options = new Mock<IApolloOptions>();
+            options.As<IApolloLabelOptions>().SetupGet(o => o.Label).Returns(label);
+            options.SetupGet(o => o.AppId).Returns(ApolloTestServer.AppId);
+            options.SetupGet(o => o.Cluster).Returns("default");
+            options.SetupGet(o => o.ConfigServer).Returns([server.ConfigServer]);
+            options.SetupGet(o => o.Timeout).Returns(5000);
+            options.SetupGet(o => o.RefreshInterval).Returns(300000);
+            using var handler = new HttpClientHandler();
+            options.SetupGet(o => o.HttpMessageHandler).Returns(handler);
+            using var http = new HttpUtil(options.Object);
+            using var locator = new ConfigServiceLocator(http, options.Object);
+            using var polling = new RemoteConfigLongPollService(locator, http, options.Object);
+            using var repository = new RemoteConfigRepository("settings.json", options.Object, http, locator, polling);
+            await repository.Initialize();
+            var content = repository.GetConfig().GetProperty("content");
+            Assert.NotNull(content);
+            return new JsonConfigAdapter().GetProperties(content).GetProperty("feature:mode");
         }
     }
 #endif
