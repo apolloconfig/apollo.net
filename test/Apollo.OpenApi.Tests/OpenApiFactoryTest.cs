@@ -1,4 +1,5 @@
-﻿using Com.Ctrip.Framework.Apollo.OpenApi;
+﻿using Apollo.TestServer;
+using Com.Ctrip.Framework.Apollo.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -7,6 +8,17 @@ namespace Apollo.OpenApi.Tests;
 [Collection("Apollo")]
 public class OpenApiFactoryTest(ApolloFixture fixture)
 {
+    [Fact]
+    public async Task GetsOrganizations()
+    {
+        var client = new OpenApiFactory(new() { PortalUrl = fixture.Server.PortalUrl, Token = ApolloTestServer.Token })
+            .CreateAppClusterClient(ApolloTestServer.AppId);
+        var organizations = await client.GetOrganizations(TestContext.Current.CancellationToken);
+        Assert.NotNull(organizations);
+        Assert.Contains(organizations, organization => organization.OrgId == "TEST1" && organization.OrgName == "样例部门1");
+        Assert.Contains(organizations, organization => organization.OrgId == "TEST2" && organization.OrgName == "样例部门2");
+    }
+
     [Fact]
     public async Task UserAccessTokenAuthenticatesAgainstApollo3()
     {
