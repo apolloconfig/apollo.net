@@ -16,6 +16,7 @@ public class ApolloOptionsTest
             {
                 {"Apollo:AppId", "apollo.net" },
                 {"Apollo:Env", "Pro" },
+                {"Apollo:Label", "canary" },
             })
             .Build()
             .GetSection("Apollo")
@@ -24,6 +25,7 @@ public class ApolloOptionsTest
         Assert.NotNull(options);
         Assert.Equal("apollo.net", options.AppId);
         Assert.Equal(Env.Pro, options.Env);
+        Assert.Equal("canary", options.Label);
         Assert.Equal(ConfigConsts.ClusterNameDefault, options.Cluster);
     }
 

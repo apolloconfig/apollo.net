@@ -4,7 +4,7 @@ using Com.Ctrip.Framework.Apollo.Foundation;
 
 namespace Com.Ctrip.Framework.Apollo;
 
-public class ApolloOptions : IApolloOptions, IDisposable
+public class ApolloOptions : IApolloOptions, IApolloLabelOptions, IDisposable
 {
     private string? _cluster;
 
@@ -67,6 +67,8 @@ public class ApolloOptions : IApolloOptions, IDisposable
         get => _localIp ??= NetworkInterfaceManager.GetHostIp(_preferSubnet);
         set => _localIp = value;
     }
+
+    public string? Label { get; set; }
 
     /// <summary>Default http://localhost:8080</summary>
     public virtual string? MetaServer

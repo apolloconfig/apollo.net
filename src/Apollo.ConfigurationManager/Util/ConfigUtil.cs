@@ -6,7 +6,7 @@ using System.Configuration;
 
 namespace Com.Ctrip.Framework.Apollo.Util;
 
-public class ConfigUtil : IApolloOptions
+public class ConfigUtil : IApolloOptions, IApolloLabelOptions
 {
     public static NameValueCollection? AppSettings { get; set; }
 
@@ -130,6 +130,8 @@ public class ConfigUtil : IApolloOptions
     public IReadOnlyCollection<string>? PreferSubnet => GetAppConfig("PreferSubnet")?.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries);
 
     public string LocalIp { get; }
+
+    public string? Label => GetAppConfig(nameof(Label));
 
     public string MetaServer => GetAppConfig(nameof(MetaServer)) ?? MetaDomainHelper.GetDomain(Env);
 

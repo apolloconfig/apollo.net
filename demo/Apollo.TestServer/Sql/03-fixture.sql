@@ -21,3 +21,9 @@ UPDATE `Release` SET Configurations = JSON_OBJECT(
   'Element:name', 'jkl',
   'Element:value', '300:00:304'
 ) WHERE Id = 1;
+INSERT INTO `Release` (`Id`, `ReleaseKey`, `Name`, `AppId`, `ClusterName`, `NamespaceName`, `Configurations`)
+VALUES (2, 'gray-test-release', 'gray-test', 'SampleApp', 'gray-test', 'application',
+        JSON_OBJECT('MaxValue', '777', 'timeout', '00:00:30'));
+INSERT INTO `GrayReleaseRule` (`AppId`, `ClusterName`, `NamespaceName`, `BranchName`, `Rules`, `ReleaseId`)
+VALUES ('SampleApp', 'default', 'application', 'gray-test',
+        '[{"clientAppId":"SampleApp","clientLabelList":["canary &/+"]}]', 2);

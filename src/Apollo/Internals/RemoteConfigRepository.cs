@@ -275,6 +275,9 @@ internal class RemoteConfigRepository : AbstractConfigRepository
         if (!string.IsNullOrEmpty(localIp))
             query["ip"] = localIp;
 
+        if (_options is IApolloLabelOptions { Label: { Length: > 0 } label })
+            query["label"] = label;
+
         if (remoteMessages != null)
             query["messages"] = JsonUtil.Serialize(remoteMessages);
 #if NETFRAMEWORK

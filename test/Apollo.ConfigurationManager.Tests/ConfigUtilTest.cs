@@ -15,11 +15,13 @@ public class ConfigUtilTest
 
         appSettings.Add("Apollo:AppId", "apollo.net");
         appSettings.Add("Apollo:Env", "Pro");
+        appSettings.Add("Apollo:Label", "canary");
 
         var options = new ConfigUtil();
 
         Assert.Equal("apollo.net", options.AppId);
         Assert.Equal(Env.Pro, options.Env);
+        Assert.Equal("canary", options.Label);
         Assert.Equal(ConfigConsts.ClusterNameDefault, options.Cluster);
     }
 
