@@ -17,6 +17,13 @@ public class OpenApiFactoryTest(ApolloFixture fixture)
             })
             .CreateNamespaceClient("SampleApp", "LOCAL", "default", "application");
 
+        var capabilities = await client.GetUserTokenCapabilities(TestContext.Current.CancellationToken);
+        Assert.NotNull(capabilities);
+        Assert.Equal("apollo", capabilities.UserId);
+        Assert.Contains("config:read", capabilities.Operations!);
+        Assert.Contains("SampleApp", capabilities.AppIds!);
+        Assert.Contains("LOCAL", capabilities.Envs!);
+        Assert.Contains(capabilities.Actions!, action => action.Id == "item.get");
         var item = await client.GetItem("MaxValue", TestContext.Current.CancellationToken);
         Assert.NotNull(item);
         Assert.Equal("100", item.Value);
