@@ -7,6 +7,28 @@ namespace Apollo.OpenApi.Tests;
 public class PermissionClientTest(ApolloFixture fixture)
 {
     [Fact]
+    public async Task ListsRoleUsers()
+    {
+        var client = new OpenApiFactory(new() { PortalUrl = fixture.Server.PortalUrl, Token = "local-test-token" })
+            .CreateAppClusterClient("SampleApp");
+        var token = TestContext.Current.CancellationToken;
+        var app = await client.GetAppRoleUsers(token);
+        Assert.NotNull(app);
+        Assert.Equal("SampleApp", app.AppId);
+        Assert.Contains(app.MasterUsers!, user => user.UserId == "apollo");
+        var ns = await client.GetNamespaceRoleUsers("application", token);
+        Assert.NotNull(ns);
+        Assert.Equal("application", ns.NamespaceName);
+        Assert.Contains(ns.ModifyRoleUsers!, user => user.UserId == "apollo");
+        var env = await client.GetEnvNamespaceRoleUsers("LOCAL", "application", token);
+        Assert.NotNull(env);
+        Assert.Equal("LOCAL", env.Env);
+        var cluster = await client.GetClusterNamespaceRoleUsers("LOCAL", "default", token);
+        Assert.NotNull(cluster);
+        Assert.Equal("default", cluster.Cluster);
+    }
+
+    [Fact]
     public async Task ChecksPermissionScopes()
     {
         var client = new OpenApiFactory(new() { PortalUrl = fixture.Server.PortalUrl, Token = "local-test-token" })

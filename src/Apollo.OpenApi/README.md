@@ -35,3 +35,4 @@ Apollo 3.0 提供批量配置项接口：`BatchCreateItems`、`BatchUpdateItems`
 Apollo 3.0 的 `SearchUsers`、`GetUser`、`SaveUser`、`SetUserEnabled` 提供用户管理；调用方需要 `ManageUsers` 权限，consumer token 修改用户时必须提供有效操作人。
 
 通过 `GetAppPermission`、`GetNamespacePermission`、`GetEnvNamespacePermission`、`GetClusterNamespacePermission` 和 `GetRootPermission` 可查询用户权限。
+应用、Namespace、环境及集群的角色用户可分别通过 `GetAppRoleUsers`、`GetNamespaceRoleUsers`、`GetEnvNamespaceRoleUsers` 和 `GetClusterNamespaceRoleUsers` 查询。

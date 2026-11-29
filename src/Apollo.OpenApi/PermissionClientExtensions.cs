@@ -6,6 +6,22 @@ public static class PermissionClientExtensions
 {
     extension(IAppClusterClient client)
     {
+        /// <summary>Lists application master users.</summary>
+        public Task<AppRoleUsers?> GetAppRoleUsers(CancellationToken cancellationToken = default) =>
+            client.ThrowIfNull().Get<AppRoleUsers>($"apps/{Segment(client.AppId)}/role-users", cancellationToken);
+
+        /// <summary>Lists namespace role users.</summary>
+        public Task<NamespaceRoleUsers?> GetNamespaceRoleUsers(string namespaceName, CancellationToken cancellationToken = default) =>
+            client.ThrowIfNull().Get<NamespaceRoleUsers>($"apps/{Segment(client.AppId)}/namespaces/{Segment(namespaceName)}/role-users", cancellationToken);
+
+        /// <summary>Lists environment-specific namespace role users.</summary>
+        public Task<NamespaceRoleUsers?> GetEnvNamespaceRoleUsers(string env, string namespaceName, CancellationToken cancellationToken = default) =>
+            client.ThrowIfNull().Get<NamespaceRoleUsers>($"apps/{Segment(client.AppId)}/envs/{Segment(env)}/namespaces/{Segment(namespaceName)}/role-users", cancellationToken);
+
+        /// <summary>Lists cluster namespace role users.</summary>
+        public Task<NamespaceRoleUsers?> GetClusterNamespaceRoleUsers(string env, string clusterName, CancellationToken cancellationToken = default) =>
+            client.ThrowIfNull().Get<NamespaceRoleUsers>($"apps/{Segment(client.AppId)}/envs/{Segment(env)}/clusters/{Segment(clusterName)}/namespaces/role-users", cancellationToken);
+
         /// <summary>Checks an application permission for a user.</summary>
         public Task<PermissionCondition?> GetAppPermission(string permissionType, string userId, CancellationToken cancellationToken = default) =>
             client.ThrowIfNull().Get<PermissionCondition>($"apps/{Segment(client.AppId)}/permissions/{Segment(permissionType)}?userId={Query(userId)}", cancellationToken);
