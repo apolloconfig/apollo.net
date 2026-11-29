@@ -27,3 +27,5 @@ services.Configure<OpenApiOptions>(options => { }).AddApolloOpenApi();
 配置项 `Item.Type` 支持 Apollo 的类型标记：0 为字符串、1 为数字、2 为布尔值、3 为 JSON。更新时设为 `null` 可在 Apollo 3.0 保留原类型。
 
 通过任一 OpenAPI 客户端的 `GetUserTokenCapabilities()` 可查询当前用户令牌的身份、作用域和可用操作；具体资源是否允许访问仍取决于作用域和用户权限。
+
+Apollo 3.0 提供批量配置项接口：`BatchCreateItems`、`BatchUpdateItems` 和 `BatchDeleteItems`；consumer token 需指定操作人，用户令牌可省略操作人并由服务端使用令牌身份。

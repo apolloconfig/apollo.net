@@ -23,6 +23,47 @@ public class NamespaceClientTest(ITestOutputHelper output, ApolloFixture fixture
     public Task GetLock() => CreateNamespaceClient().GetNamespaceLock(TestContext.Current.CancellationToken);
 
     [Fact]
+    public async Task BatchItems()
+    {
+        var client = CreateNamespaceClient();
+        var key1 = Guid.NewGuid().ToString("N");
+        var key2 = Guid.NewGuid().ToString("N");
+        try
+        {
+            await client.BatchCreateItems(
+                [new() { Key = key1, Value = "1", Type = 1 }, new() { Key = key2, Value = "2", Type = 1 }],
+                "apollo", TestContext.Current.CancellationToken);
+            Assert.Equal("1", (await client.GetItem(key1, TestContext.Current.CancellationToken))!.Value);
+            await client.BatchUpdateItems(
+                [new() { Key = key1, Value = "10" }, new() { Key = key2, Value = "20" }],
+                "apollo", TestContext.Current.CancellationToken);
+            var item = await client.GetItem(key1, TestContext.Current.CancellationToken);
+            Assert.NotNull(item);
+            Assert.Equal("10", item.Value);
+            Assert.Equal(1, item.Type);
+            Assert.Equal("20", (await client.GetItem(key2, TestContext.Current.CancellationToken))!.Value);
+            await client.BatchDeleteItems([key1, key2], "apollo", TestContext.Current.CancellationToken);
+            Assert.Null(await client.GetItem(key1, TestContext.Current.CancellationToken));
+            Assert.Null(await client.GetItem(key2, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            await client.RemoveItem(key1, "apollo", TestContext.Current.CancellationToken);
+            await client.RemoveItem(key2, "apollo", TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task BatchItemsRejectInvalidRequests()
+    {
+        var client = CreateNamespaceClient();
+        Assert.Throws<ArgumentException>(() => { _ = client.BatchDeleteItems([], "apollo", TestContext.Current.CancellationToken); });
+        var exception = await Assert.ThrowsAsync<ApolloOpenApiException>(() =>
+            client.BatchCreateItems([new() { Key = "", Value = "value" }], "apollo", TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.BadRequest, exception.Status);
+    }
+
+    [Fact]
     public async Task ItemTypeRoundTripsAndOmittedTypeIsPreserved()
     {
         var client = CreateNamespaceClient();

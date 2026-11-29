@@ -6,6 +6,18 @@ public static class NamespaceClientExtensions
 {
     extension(INamespaceClient client)
     {
+        /// <summary>Creates configuration items using the Apollo 3.0 batch API.</summary>
+        public Task BatchCreateItems(IReadOnlyCollection<Item> items, string? @operator = null, CancellationToken cancellationToken = default) =>
+            client.SendBatch(items, @operator, "batch-create", HttpMethod.Post, cancellationToken);
+
+        /// <summary>Updates configuration items using the Apollo 3.0 batch API.</summary>
+        public Task BatchUpdateItems(IReadOnlyCollection<Item> items, string? @operator = null, CancellationToken cancellationToken = default) =>
+            client.SendBatch(items, @operator, "batch-update", HttpMethod.Put, cancellationToken);
+
+        /// <summary>Deletes configuration items using the Apollo 3.0 batch API.</summary>
+        public Task BatchDeleteItems(IReadOnlyCollection<string> keys, string? @operator = null, CancellationToken cancellationToken = default) =>
+            client.SendBatch(keys, @operator, "batch-delete", HttpMethod.Post, cancellationToken);
+
         /// <summary>3.2.6 获取某个Namespace信息接口</summary>
         /// <see href="https://www.apolloconfig.com/#/zh/usage/apollo-open-api-platform?id=_326-%e8%8e%b7%e5%8f%96%e6%9f%90%e4%b8%aanamespace%e4%bf%a1%e6%81%af%e6%8e%a5%e5%8f%a3" />
         public Task<Namespace?> GetNamespaceInfo(CancellationToken cancellationToken = default) =>
@@ -101,6 +113,16 @@ public static class NamespaceClientExtensions
             var result = await client.ThrowIfNull().Get<PageModel<Item>>($"envs/{client.Env}/apps/{client.AppId}/clusters/{client.Cluster}/namespaces/{client.Namespace}/items?page={page}&size={size}", cancellationToken).ConfigureAwait(false);
 
             return result ?? new PageModel<Item>();
+        }
+
+        private Task SendBatch<T>(IReadOnlyCollection<T> values, string? @operator, string action, HttpMethod method, CancellationToken cancellationToken)
+        {
+            client.ThrowIfNull();
+            values.ThrowIfNull();
+            if (values.Count == 0) throw new ArgumentException("At least one item is required.", nameof(values));
+            var url = $"envs/{client.Env}/apps/{client.AppId}/clusters/{client.Cluster}/namespaces/{client.Namespace}/items/{action}";
+            if (@operator != null) url += $"?operator={WebUtility.UrlEncode(@operator)}";
+            return client.Send(url, method, values, cancellationToken);
         }
     }
 }

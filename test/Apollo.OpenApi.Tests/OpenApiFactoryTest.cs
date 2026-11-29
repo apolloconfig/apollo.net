@@ -27,6 +27,9 @@ public class OpenApiFactoryTest(ApolloFixture fixture)
         var item = await client.GetItem("MaxValue", TestContext.Current.CancellationToken);
         Assert.NotNull(item);
         Assert.Equal("100", item.Value);
+        var exception = await Assert.ThrowsAsync<ApolloOpenApiException>(() =>
+            client.BatchDeleteItems(["MaxValue"], cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.Forbidden, exception.Status);
     }
 
     [Fact]

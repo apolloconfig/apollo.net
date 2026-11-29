@@ -70,6 +70,14 @@ internal static class OpenApiClientExtensions
             return await response.Content.ReadFromJsonAsync<TResponse>(Options, cancellationToken).ConfigureAwait(false);
         }
 
+        public async Task Send(string url, HttpMethod method, object data, CancellationToken cancellationToken)
+        {
+            using var httpClient = client.CreateHttpClient();
+            using var request = new HttpRequestMessage(method, url) { Content = JsonContent.Create(data, options: Options) };
+            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            await AssertResponse(response).ConfigureAwait(false);
+        }
+
         public async Task<bool> Put(string url, CancellationToken cancellationToken)
         {
             using var httpClient = client.CreateHttpClient();
