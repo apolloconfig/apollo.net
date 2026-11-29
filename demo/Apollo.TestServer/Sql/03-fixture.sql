@@ -4,8 +4,8 @@ INSERT INTO ConsumerToken (ConsumerId, Token) VALUES (1, 'local-test-token');
 INSERT INTO ConsumerRole (ConsumerId, RoleId) VALUES (1, 1), (1, 2), (1, 3);
 
 USE ApolloConfigDB;
+UPDATE Item SET `Value` = '00:00:30' WHERE NamespaceId = 1 AND `Key` = 'timeout';
 INSERT INTO Item (NamespaceId, `Key`, `Value`, LineNum) VALUES
-  (1, 'Timeout', '00:00:30', 2),
   (1, 'ConnectionStrings:abc', 'Test connection string', 3),
   (1, 'system:serviceModel:client', '<client><endpoint binding="basicHttpBinding" address="http://localhost:1234" name="test" contract="test" /></client>', 4),
   (1, 'MaxValue', '100', 5),

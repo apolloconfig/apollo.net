@@ -21,6 +21,7 @@ internal class RemoteConfigRepository : AbstractConfigRepository
     private readonly RemoteConfigLongPollService _remoteConfigLongPollService;
     private readonly Timer _timer;
     private readonly CancellationTokenSource _cts = new();
+    private readonly SemaphoreSlim _syncLock = new(1, 1);
 
     private ApolloConfig? _configCache;
     private ServiceDto? _longPollServiceDto;
@@ -78,17 +79,29 @@ internal class RemoteConfigRepository : AbstractConfigRepository
 
     private async Task Sync(bool isFirst, CancellationToken cancellationToken)
     {
-        var previous = _configCache;
-        var current = await LoadApolloConfig(isFirst, cancellationToken).ConfigureAwait(false);
+        await _syncLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var previous = _configCache;
+            var current = await LoadApolloConfig(isFirst, cancellationToken).ConfigureAwait(false);
 
-        // reference equals means HTTP 304
-        if (ReferenceEquals(previous, current)) return;
+            // reference equals means HTTP 304
+            if (ReferenceEquals(previous, current))
+            {
+                _syncException = null;
+                return;
+            }
 
-        Logger().Debug($"Remote Config refreshed!");
-        _configCache = current;
-        _syncException = null;
+            Logger().Debug($"Remote Config refreshed!");
+            _configCache = current;
+            _syncException = null;
 
-        await FireRepositoryChange(Namespace, GetConfig()).ConfigureAwait(false);
+            await FireRepositoryChange(Namespace, GetConfig()).ConfigureAwait(false);
+        }
+        finally
+        {
+            _syncLock.Release();
+        }
     }
 
     private async Task<ApolloConfig?> LoadApolloConfig(bool isFirst, CancellationToken cancellationToken)
@@ -126,10 +139,23 @@ internal class RemoteConfigRepository : AbstractConfigRepository
                     if (response.StatusCode == HttpStatusCode.NotModified)
                     {
                         Logger().Debug($"Config server responds with {304} HTTP status code.");
-                        return _configCache!;
+                        return _configCache ?? throw new ApolloConfigException($"Config server returned 304 without a cached configuration for {Namespace}");
                     }
 
-                    var result = response.Body;
+                    var result = response.Body ?? throw new ApolloConfigException($"Config server returned an empty response for {Namespace}");
+                    try
+                    {
+                        ApplyConfiguration(result, _configCache);
+                    }
+                    catch (ApolloConfigException ex) when (_configCache != null)
+                    {
+                        Logger().Warn($"Invalid config response for {Namespace}, retrying with a full sync", ex);
+                        var fullUrl = AssembleQueryConfigUrl(configService.HomepageUrl, appId, cluster, Namespace, dataCenter,
+                            _remoteMessages, null);
+                        var fullResponse = await _httpUtil.DoGetAsync<ApolloConfig?>(fullUrl, cancellationToken).ConfigureAwait(false);
+                        result = fullResponse.Body ?? throw new ApolloConfigException($"Config server returned an empty full sync response for {Namespace}");
+                        ApplyConfiguration(result, null);
+                    }
 
                     Logger().Debug($"Loaded config for {Namespace}: {result?.Configurations?.Count ?? 0}");
 
@@ -168,6 +194,58 @@ internal class RemoteConfigRepository : AbstractConfigRepository
             : throw new ApolloConfigException(
                 $"Load Apollo Config failed - appId: {appId}, cluster: {cluster}, namespace: {Namespace}, url: {url}",
                 exception!);
+    }
+
+    internal static void ApplyConfiguration(ApolloConfig result, ApolloConfig? previous)
+    {
+        if (string.IsNullOrEmpty(result.ConfigSyncType) || result.ConfigSyncType == "FullSync")
+        {
+            if (result.Configurations == null)
+                throw new ApolloConfigException($"Full sync response has no configurations");
+            ValidateConfigurations(result.Configurations);
+            return;
+        }
+
+        if (result.ConfigSyncType != "IncrementalSync" || previous?.Configurations == null ||
+            result.ConfigurationChanges == null)
+            throw new ApolloConfigException($"Invalid incremental config response: {result.ConfigSyncType}");
+
+        var merged = new Dictionary<string, string>(previous.Configurations, StringComparer.Ordinal);
+        foreach (var change in result.ConfigurationChanges)
+        {
+            if (change == null || string.IsNullOrEmpty(change.Key))
+                throw new ApolloConfigException($"Invalid incremental config change");
+
+            switch (change.ConfigurationChangeType?.Trim().ToUpperInvariant())
+            {
+                case "ADDED":
+                case "MODIFIED":
+                    if (change.NewValue == null)
+                        throw new ApolloConfigException($"Missing value for incremental config change: {change.Key}");
+                    merged[change.Key!] = change.NewValue;
+                    break;
+                case "DELETED":
+                    merged.Remove(change.Key!);
+                    break;
+                default:
+                    throw new ApolloConfigException($"Invalid incremental config change type: {change.ConfigurationChangeType}");
+            }
+        }
+
+        ValidateConfigurations(merged);
+        result.Configurations = merged;
+    }
+
+    private static void ValidateConfigurations(IDictionary<string, string> configurations)
+    {
+        try
+        {
+            _ = new Properties(configurations);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new ApolloConfigException($"Config response contains conflicting keys", ex);
+        }
     }
 
     private Uri AssembleQueryConfigUrl(string uri,

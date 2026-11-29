@@ -41,6 +41,7 @@ LogManager.UseConsoleLogging(logLevel);
     * 这是一个fallback机制，为了防止推送机制失效导致配置不更新
     * 客户端定时拉取会上报本地版本，所以一般情况下，对于定时拉取的操作，服务端都会返回304 - Not Modified
     * 定时频率默认为每5分钟拉取一次，客户端也可以通过App.config设置`Apollo.RefreshInterval`或者appsettings.json设置Apollo:RefreshInterval来覆盖，单位为毫秒。
+    * 支持 Apollo 2.5 及以上服务端的增量配置同步；遇到无法处理的增量响应时会尝试重新获取完整配置。
 3. 客户端从Apollo配置中心服务端获取到应用的最新配置后，会保存在内存中
 4. 客户端会把从服务端获取到的配置在本地文件系统缓存一份
     * 在遇到服务不可用，或网络不通的时候，依然能从本地恢复配置

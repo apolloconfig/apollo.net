@@ -11,4 +11,8 @@ internal sealed class ApolloConfig
     public string? ReleaseKey { get; set; }
 
     public IDictionary<string, string>? Configurations { get; set; }
+
+    public string? ConfigSyncType { get; set; }
+
+    public IList<ConfigurationChange>? ConfigurationChanges { get; set; }
 }

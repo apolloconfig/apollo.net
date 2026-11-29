@@ -14,10 +14,10 @@ public sealed class ApolloTestServer : IAsyncDisposable
     private readonly MySqlContainer _database;
     private readonly IContainer _apollo;
 
-    public ApolloTestServer(bool fixedPorts = false)
+    public ApolloTestServer(bool fixedPorts = false, bool incrementalSync = false)
     {
         _network = new NetworkBuilder().Build();
-        _database = new MySqlBuilder("mysql:8.0.36")
+        var database = new MySqlBuilder("mysql:8.0.36")
             .WithNetwork(_network)
             .WithNetworkAliases("apollo-db")
             .WithEnvironment("TZ", "Asia/Shanghai")
@@ -25,8 +25,14 @@ public sealed class ApolloTestServer : IAsyncDisposable
             .WithPassword("apollo")
             .WithResourceMapping(Resource("01-apolloconfigdb.sql"), FilePath.Of("/docker-entrypoint-initdb.d/01-apolloconfigdb.sql"))
             .WithResourceMapping(Resource("02-apolloportaldb.sql"), FilePath.Of("/docker-entrypoint-initdb.d/02-apolloportaldb.sql"))
-            .WithResourceMapping(Resource("03-fixture.sql"), FilePath.Of("/docker-entrypoint-initdb.d/03-fixture.sql"))
-            .Build();
+            .WithResourceMapping(Resource("03-fixture.sql"), FilePath.Of("/docker-entrypoint-initdb.d/03-fixture.sql"));
+
+        if (incrementalSync)
+            database = database.WithResourceMapping(
+                System.Text.Encoding.UTF8.GetBytes("UPDATE ApolloConfigDB.ServerConfig SET `Value` = 'true' WHERE `Key` = 'config-service.incremental.change.enabled';"),
+                FilePath.Of("/docker-entrypoint-initdb.d/04-incremental.sql"));
+
+        _database = database.Build();
 
         _apollo = new ContainerBuilder("nobodyiam/apollo-quick-start:3.0.0")
             .WithNetwork(_network)

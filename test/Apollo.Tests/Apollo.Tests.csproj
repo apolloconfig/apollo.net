@@ -10,6 +10,7 @@
     <Reference Include="System.Net.Http" Condition="'$(TargetFramework)' == 'net45'" />
 
     <ProjectReference Include="..\..\src\Apollo\Apollo.csproj" />
+    <ProjectReference Include="..\..\demo\Apollo.TestServer\Apollo.TestServer.csproj" Condition="'$(TargetFramework)' == 'net8.0'" />
   </ItemGroup>
 
 </Project>
