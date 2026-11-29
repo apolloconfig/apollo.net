@@ -36,6 +36,45 @@ public class ConfigServiceLocatorTest
             Assert.Equal("apollo-configservice", service.AppName);
         });
     }
+
+    [Fact]
+    public async Task LoadsConfigurationThroughDiscoveredService()
+    {
+        await using var server = new ApolloTestServer();
+        await server.StartAsync();
+        using var handler = new ForwardDiscoveredServiceHandler(new Uri(server.ConfigServer));
+        var options = new Mock<IApolloOptions>();
+        options.SetupGet(o => o.AppId).Returns(ApolloTestServer.AppId);
+        options.SetupGet(o => o.Cluster).Returns("default");
+        options.SetupGet(o => o.MetaServer).Returns(server.ConfigServer);
+        options.SetupGet(o => o.ConfigServer).Returns([]);
+        options.SetupGet(o => o.Timeout).Returns(5000);
+        options.SetupGet(o => o.RefreshInterval).Returns(300000);
+        options.SetupGet(o => o.HttpMessageHandler).Returns(handler);
+        using var http = new Com.Ctrip.Framework.Apollo.Util.Http.HttpUtil(options.Object);
+        using var locator = new ConfigServiceLocator(http, options.Object);
+        using var polling = new RemoteConfigLongPollService(locator, http, options.Object);
+        using var repository = new RemoteConfigRepository("application", options.Object, http, locator, polling);
+
+        var service = Assert.Single(await locator.GetConfigServices());
+        await repository.Initialize();
+        Assert.Equal("100", repository.GetConfig().GetProperty("MaxValue"));
+        Assert.Equal(new Uri(service.HomepageUrl).Authority, handler.ConfigRequestAuthority);
+    }
+
+    private sealed class ForwardDiscoveredServiceHandler(Uri target) : DelegatingHandler(new HttpClientHandler())
+    {
+        public string? ConfigRequestAuthority { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var original = request.RequestUri!;
+            if (original.AbsolutePath.StartsWith("/configs/", StringComparison.Ordinal))
+                ConfigRequestAuthority = original.Authority;
+            request.RequestUri = new UriBuilder(original) { Scheme = target.Scheme, Host = target.Host, Port = target.Port }.Uri;
+            return base.SendAsync(request, cancellationToken);
+        }
+    }
 #endif
 
     [Fact]
