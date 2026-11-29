@@ -23,6 +23,40 @@ public class NamespaceClientTest(ITestOutputHelper output, ApolloFixture fixture
     public Task GetLock() => CreateNamespaceClient().GetNamespaceLock(TestContext.Current.CancellationToken);
 
     [Fact]
+    public async Task ItemTypeRoundTripsAndOmittedTypeIsPreserved()
+    {
+        var client = CreateNamespaceClient();
+        var key = Guid.NewGuid().ToString("N");
+        try
+        {
+            var item = await client.CreateItem(new()
+            {
+                Key = key, Value = "42", Type = 1, DataChangeCreatedBy = "apollo"
+            }, TestContext.Current.CancellationToken);
+            Assert.NotNull(item);
+            Assert.Equal(1, item.Type);
+            item.Value = "43";
+            item.Type = null;
+            item.DataChangeLastModifiedBy = "apollo";
+            await client.UpdateItem(item, TestContext.Current.CancellationToken);
+            item = await client.GetItem(key, TestContext.Current.CancellationToken);
+            Assert.NotNull(item);
+            Assert.Equal(1, item.Type);
+            Assert.Equal("43", item.Value);
+            item.Type = 2;
+            item.Value = "true";
+            await client.UpdateItem(item, TestContext.Current.CancellationToken);
+            item = await client.GetItem(key, TestContext.Current.CancellationToken);
+            Assert.NotNull(item);
+            Assert.Equal(2, item.Type);
+        }
+        finally
+        {
+            await client.RemoveItem(key, "apollo", TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
     public async Task ItemTest()
     {
         var client = CreateNamespaceClient();
