@@ -31,3 +31,5 @@ services.Configure<OpenApiOptions>(options => { }).AddApolloOpenApi();
 Apollo 3.0 提供批量配置项接口：`BatchCreateItems`、`BatchUpdateItems` 和 `BatchDeleteItems`；consumer token 需指定操作人，用户令牌可省略操作人并由服务端使用令牌身份。
 
 通过 `GetOrganizations()` 可获取 Portal 配置的组织列表。
+
+Apollo 3.0 的 `SearchUsers`、`GetUser`、`SaveUser`、`SetUserEnabled` 提供用户管理；调用方需要 `ManageUsers` 权限，consumer token 修改用户时必须提供有效操作人。

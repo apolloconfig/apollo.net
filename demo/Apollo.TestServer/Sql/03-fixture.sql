@@ -2,6 +2,12 @@ USE ApolloPortalDB;
 INSERT INTO Consumer (Id, AppId, Name) VALUES (1, 'test-client', 'Test client');
 INSERT INTO ConsumerToken (ConsumerId, Token) VALUES (1, 'local-test-token');
 INSERT INTO ConsumerRole (ConsumerId, RoleId) VALUES (1, 1), (1, 2), (1, 3);
+INSERT INTO Consumer (Id, AppId, Name) VALUES (2, 'user-management-test', 'User management test client');
+INSERT INTO ConsumerToken (ConsumerId, Token) VALUES (2, 'local-user-management-token');
+INSERT INTO Permission (Id, PermissionType, TargetId) VALUES (6, 'ManageUsers', 'SystemRole');
+INSERT INTO Role (Id, RoleName) VALUES (4, 'ManageUsers+SystemRole');
+INSERT INTO RolePermission (RoleId, PermissionId) VALUES (4, 6);
+INSERT INTO ConsumerRole (ConsumerId, RoleId) VALUES (2, 4);
 INSERT INTO UserToken (UserId, Name, TokenPrefix, TokenHash, Scopes, Expires)
 VALUES ('apollo', 'local fixture', 'test1234',
         SHA2('apollo_pat_test1234_demo-only-secret', 256),
