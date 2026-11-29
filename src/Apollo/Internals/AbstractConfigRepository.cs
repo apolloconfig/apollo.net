@@ -48,20 +48,25 @@ internal abstract class AbstractConfigRepository(string @namespace) : IConfigRep
 
     protected async Task FireRepositoryChange(string namespaceName, Properties newProperties)
     {
+        IRepositoryChangeListener[] listeners;
         await _waitHandle.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            listeners = _listeners.ToArray();
+        }
+        finally
+        {
+            _waitHandle.Release();
+        }
 
         try
         {
-            await Task.WhenAll(_listeners.Select(listener =>
+            await Task.WhenAll(listeners.Select(listener =>
                 listener.OnRepositoryChange(namespaceName, newProperties))).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             Logger().Error($"Failed to invoke repository change listener.", ex);
-        }
-        finally
-        {
-            _waitHandle.Release();
         }
     }
 
