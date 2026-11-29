@@ -22,7 +22,7 @@ public abstract class ApolloConfigurationBuilder : ConfigurationBuilder
     public override void Initialize(string name, NameValueCollection config)
     {
         Namespaces = config.ThrowIfNull()["namespace"]
-            ?.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            ?.Split([';', ','], StringSplitOptions.RemoveEmptyEntries);
 
         if (this is not AppSettingsSectionBuilder)
         {

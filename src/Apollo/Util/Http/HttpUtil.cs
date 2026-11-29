@@ -2,46 +2,48 @@
 
 namespace Com.Ctrip.Framework.Apollo.Util.Http;
 
-internal sealed class HttpUtil : IDisposable
+internal sealed class HttpUtil(IApolloOptions options) : IDisposable
 {
-    private readonly IApolloOptions _options;
-
-    public HttpUtil(IApolloOptions options) => _options = options;
-
     public Task<HttpResponse<T>> DoGetAsync<T>(Uri url, CancellationToken cancellationToken) =>
-        DoGetAsync<T>(url, _options.Timeout, cancellationToken);
+        DoGetAsync<T>(url, options.Timeout, cancellationToken);
 
     public async Task<HttpResponse<T>> DoGetAsync<T>(Uri url, int timeout, CancellationToken cancellationToken)
     {
         url.ThrowIfNull();
 
-        var httpClient = new HttpClient(_options.HttpMessageHandler, false)
+        var httpClient = new HttpClient(options.HttpMessageHandler, false)
         {
-            Timeout = TimeSpan.FromMilliseconds(timeout > 0 ? timeout : _options.Timeout)
+            Timeout = TimeSpan.FromMilliseconds(timeout > 0 ? timeout : options.Timeout)
         };
 
-        if (!string.IsNullOrWhiteSpace(_options.Secret))
-            foreach (var header in Signature.BuildHttpHeaders(url, _options.AppId, _options.Secret!))
+        if (!string.IsNullOrWhiteSpace(options.Secret))
+            foreach (var header in Signature.BuildHttpHeaders(url, options.AppId, options.Secret!))
                 httpClient.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
 
         using var response = await httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
 
         return response.StatusCode switch
         {
-            HttpStatusCode.OK =>
-                string.Equals(response.Content.Headers.ContentType?.MediaType?.Split('/')[^1], "json",
-                    StringComparison.OrdinalIgnoreCase)
-                    ? new(response.StatusCode, await response.Content
-                        .ReadFromJsonAsync<T>(JsonUtil.JsonSettings, cancellationToken).ConfigureAwait(false))
-                    : throw new ApolloConfigException(
-                        $"Response content type is not json: {response.Content.Headers.ContentType?.MediaType ?? "`empty`"}"),
+            HttpStatusCode.OK when IsJsonContentType(response.Content.Headers.ContentType?.MediaType) =>
+                new(response.StatusCode, await response.Content
+                    .ReadFromJsonAsync<T>(JsonUtil.JsonSettings, cancellationToken).ConfigureAwait(false)),
+            HttpStatusCode.OK => throw new ApolloConfigException(
+                $"Response content type is not json: {response.Content.Headers.ContentType?.MediaType ?? "`empty`"}"),
             HttpStatusCode.NotModified => new(response.StatusCode),
             _ => throw new ApolloConfigStatusCodeException(response.StatusCode, $"Get operation failed for {url}")
         };
+
+        static bool IsJsonContentType(string? mediaType) => !string.IsNullOrEmpty(mediaType) &&
+#if NETFRAMEWORK
+            mediaType!.Trim().Split('/')
+#else
+            new Microsoft.Extensions.Primitives.StringSegment(mediaType).Trim().Split(['/'])
+#endif
+                .Last().Equals("json", StringComparison.OrdinalIgnoreCase);
     }
 
     public void Dispose()
     {
-        if (_options is IDisposable disposable) disposable.Dispose();
+        if (options is IDisposable disposable) disposable.Dispose();
     }
 }

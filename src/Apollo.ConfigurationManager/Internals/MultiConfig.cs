@@ -11,9 +11,7 @@ internal sealed class MultiConfig : AbstractConfig, IDisposable
     /// <param name="configs">order desc</param>
     public MultiConfig(IEnumerable<IConfig> configs)
     {
-        if (configs == null) throw new ArgumentNullException(nameof(configs));
-
-        _configs = configs.ToArray();
+        _configs = [.. configs];
 
         foreach (var config in _configs)
             config.ConfigChanged += Config_ConfigChanged;
@@ -44,7 +42,12 @@ internal sealed class MultiConfig : AbstractConfig, IDisposable
 
         try
         {
-            _configProperties = CombineProperties();
+            var updated = CombineProperties();
+            var names = updated.GetPropertyNames();
+            if (names.SetEquals(_configProperties.GetPropertyNames()) &&
+                names.All(name => updated.GetProperty(name) == _configProperties.GetProperty(name)))
+                return;
+            _configProperties = updated;
         }
         finally
         {

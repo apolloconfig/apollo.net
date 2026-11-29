@@ -1,12 +1,9 @@
 ﻿namespace Com.Ctrip.Framework.Apollo.Internals;
 
-internal sealed class ConfigManager : IDisposable
+internal sealed class ConfigManager(IConfigRepositoryFactory repositoryFactory) : IDisposable
 {
-    private readonly Dictionary<string, IConfig> _configs = new();
+    private readonly Dictionary<string, IConfig> _configs = [];
     private readonly SemaphoreSlim _semaphore = new(1, 1);
-    private readonly IConfigRepositoryFactory _repositoryFactory;
-
-    public ConfigManager(IConfigRepositoryFactory repositoryFactory) => _repositoryFactory = repositoryFactory;
 
     public async Task<IConfig> GetConfig(string namespaceName)
     {
@@ -29,7 +26,7 @@ internal sealed class ConfigManager : IDisposable
 
     private async Task<IConfig> Create(string namespaceName)
     {
-        var configRepository = _repositoryFactory.GetConfigRepository(namespaceName);
+        var configRepository = repositoryFactory.GetConfigRepository(namespaceName);
 
         var config = new DefaultConfig(namespaceName, configRepository);
 

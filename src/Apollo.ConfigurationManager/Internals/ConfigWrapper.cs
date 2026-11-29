@@ -1,10 +1,8 @@
 ﻿namespace Com.Ctrip.Framework.Apollo.Internals;
 
-internal abstract class ConfigWrapper : IConfig
+internal abstract class ConfigWrapper(IConfig config) : IConfig
 {
-    protected IConfig Config { get; }
-
-    protected ConfigWrapper(IConfig config) => Config = config;
+    protected IConfig Config { get; } = config;
 
     public virtual bool TryGetProperty(string key, [NotNullWhen(true)] out string? value) =>
         Config.TryGetProperty(key, out value);

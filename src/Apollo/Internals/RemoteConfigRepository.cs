@@ -105,7 +105,7 @@ internal class RemoteConfigRepository : AbstractConfigRepository
         var notFound = false;
         for (var i = 0; i < (isFirst ? 1 : 2); i++)
         {
-            IList<ServiceDto> randomConfigServices = configServices.OrderBy(_ => Guid.NewGuid()).ToList();
+            var randomConfigServices = configServices.OrderBy(_ => Guid.NewGuid()).ToList();
 
             // Access the server which notifies the client first
             var longPollServiceDto = Interlocked.Exchange(ref _longPollServiceDto, null);
@@ -170,7 +170,7 @@ internal class RemoteConfigRepository : AbstractConfigRepository
                 exception!);
     }
 
-    private Uri AssembleQueryConfigUrl(string? uri,
+    private Uri AssembleQueryConfigUrl(string uri,
         string appId,
         string cluster,
         string? namespaceName,
@@ -178,11 +178,9 @@ internal class RemoteConfigRepository : AbstractConfigRepository
         ApolloNotificationMessages? remoteMessages,
         ApolloConfig? previousConfig)
     {
-        if (uri?.EndsWith("/", StringComparison.Ordinal) == false) uri += "/";
-
         // Looks like .Net will handle all the url encoding for me...
-        var path = $"configs/{appId}/{cluster}/{namespaceName}";
-        var uriBuilder = new UriBuilder(uri + path);
+        var path = $"/configs/{appId}/{cluster}/{namespaceName}";
+        var uriBuilder = new UriBuilder(uri?.TrimEnd('/') + path);
 #if NETFRAMEWORK
         // 不要使用HttpUtility.ParseQueryString()，.NET Framework里会死锁
         var query = new Dictionary<string, string?>();

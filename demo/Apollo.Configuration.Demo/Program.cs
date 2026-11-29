@@ -1,32 +1,31 @@
-﻿using Com.Ctrip.Framework.Apollo.ConfigAdapter;
+﻿using Apollo.Configuration.Demo;
+using Apollo.TestServer;
+using Com.Ctrip.Framework.Apollo.ConfigAdapter;
 using Com.Ctrip.Framework.Apollo.Logging;
 
-namespace Apollo.Configuration.Demo;
+LogManager.UseConsoleLogging(Com.Ctrip.Framework.Apollo.Logging.LogLevel.Trace);
 
-internal class Program
+YamlConfigAdapter.Register();
+
+await using var server = new ApolloTestServer();
+await server.StartAsync();
+Console.WriteLine($"Apollo Config: {server.ConfigServer}  Portal: {server.PortalUrl}");
+
+using var demo = new ConfigurationDemo(server.ConfigServer);
+
+Console.WriteLine("Apollo Config Demo. Please input key to get the value. Input quit to exit.");
+while (true)
 {
-    private static void Main()
-    {
-        LogManager.UseConsoleLogging(Com.Ctrip.Framework.Apollo.Logging.LogLevel.Trace);
+    Console.Write("> ");
 
-        YamlConfigAdapter.Register();
+    var input = Console.ReadLine();
 
-        var demo = new ConfigurationDemo();
+    if (input == null) return;
+    if (input.Length == 0) continue;
 
-        Console.WriteLine("Apollo Config Demo. Please input key to get the value. Input quit to exit.");
-        while (true)
-        {
-            Console.Write("> ");
+    input = input.Trim();
 
-            var input = Console.ReadLine();
+    if (input.Equals("quit", StringComparison.OrdinalIgnoreCase)) return;
 
-            if (string.IsNullOrEmpty(input)) continue;
-
-            input = input.Trim();
-
-            if (input.Equals("quit", StringComparison.OrdinalIgnoreCase)) return;
-
-            demo.GetConfig(input);
-        }
-    }
+    demo.GetConfig(input);
 }

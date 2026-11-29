@@ -129,20 +129,19 @@ public class CommonSectionBuilder : ApolloConfigurationBuilder
         MethodInfo GetMethod(string method, params Type[] parameterTypes)
         {
             var ms = methods.Where(m => m.Name == method).ToArray();
-            if (parameterTypes.Length < 1) return Array.Find(ms, m => m.GetParameters() is { Length: 0 }) ?? ms[0];
-
-            return ms.First(m =>
+            return parameterTypes.Length < 1
+                ? Array.Find(ms, m => m.GetParameters() is { Length: 0 }) ?? ms[0]
+                : ms.First(m =>
             {
                 var p = m.GetParameters();
 
-                if (p.Length != parameterTypes.Length) return false;
-
-                return !p.Where((t, index) => t.ParameterType != parameterTypes[index]).Any();
+                return p.Length == parameterTypes.Length &&
+                    !p.Where((t, index) => t.ParameterType != parameterTypes[index]).Any();
             });
         }
 
         var method = new DynamicMethod("Add", typeof(void),
-            new[] { typeof(ConfigurationElementCollection), typeof(ConfigurationElement) },
+            [typeof(ConfigurationElementCollection), typeof(ConfigurationElement)],
             typeof(CommonSectionBuilder).Module, true);
 
         var il = method.GetILGenerator();

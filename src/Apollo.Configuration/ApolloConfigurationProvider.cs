@@ -3,7 +3,7 @@ using Com.Ctrip.Framework.Apollo.Internals;
 
 namespace Com.Ctrip.Framework.Apollo;
 
-[DebuggerDisplay("apollo {" + nameof(ConfigRepository) + ("}[{" + nameof(SectionKey) + "}]"))]
+[DebuggerDisplay("apollo {" + nameof(ConfigRepository) + "}[{" + nameof(SectionKey) + "}]")]
 internal sealed class ApolloConfigurationProvider : ConfigurationProvider, IRepositoryChangeListener, IDisposable
 {
     internal string? SectionKey { get; }
@@ -22,7 +22,7 @@ internal sealed class ApolloConfigurationProvider : ConfigurationProvider, IRepo
 
     private void SetData(Properties properties)
     {
-        var data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var data = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var key in properties.ThrowIfNull().GetPropertyNames())
         {

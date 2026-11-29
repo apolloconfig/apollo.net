@@ -4,55 +4,57 @@ namespace Com.Ctrip.Framework.Apollo.Internals;
 
 internal static class ConfigExtensions
 {
-    public static IEnumerable<ConfigKey> GetChildren(this IConfig config, string keyPrefix)
+    extension(IConfig config)
     {
-        var hash = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        if (string.IsNullOrWhiteSpace(keyPrefix))
-            foreach (var propertyName in config.GetPropertyNames())
-            {
-                var index = propertyName.IndexOf(':');
-
-                hash.Add(index > 0 ? propertyName[..index] : propertyName);
-            }
-        else
+        public IEnumerable<ConfigKey> GetChildren(string keyPrefix)
         {
-            keyPrefix += ":";
+            var hash = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var propertyName in config.GetPropertyNames())
+            if (string.IsNullOrWhiteSpace(keyPrefix))
+                foreach (var propertyName in config.GetPropertyNames())
+                {
+                    var index = propertyName.IndexOf(':');
+
+                    hash.Add(index > 0 ? propertyName[..index] : propertyName);
+                }
+            else
             {
-                if (!propertyName.StartsWith(keyPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                keyPrefix += ":";
 
-                var index = propertyName.IndexOf(':', keyPrefix.Length);
+                foreach (var propertyName in config.GetPropertyNames())
+                {
+                    if (!propertyName.StartsWith(keyPrefix, StringComparison.OrdinalIgnoreCase)) continue;
 
-                hash.Add(index > 0 ? propertyName[..index] : propertyName);
+                    var index = propertyName.IndexOf(':', keyPrefix.Length);
+
+                    hash.Add(index > 0 ? propertyName[..index] : propertyName);
+                }
+            }
+
+            return hash.Select(key => new ConfigKey(key[(key.LastIndexOf(':') + 1)..], key));
+        }
+
+        public IEnumerable<ConnectionStringSettings> GetConnectionStrings(string keyPrefix, string? defaultProviderName)
+        {
+            var keyPrefixAndColon = string.IsNullOrWhiteSpace(keyPrefix) ? keyPrefix = string.Empty : keyPrefix + ":";
+
+            foreach (var name in config.GetChildren(keyPrefix))
+            {
+                var connectionName = keyPrefixAndColon + name.Name;
+
+                if (!config.TryGetProperty($"{connectionName}:ConnectionString", out var connectionString) &&
+                    !config.TryGetProperty(connectionName, out connectionString) ||
+                    string.IsNullOrWhiteSpace(connectionString)) continue;
+
+                config.TryGetProperty($"{connectionName}:ProviderName", out var providerName);
+
+                yield return new(name.Name, connectionString, providerName ?? defaultProviderName);
             }
         }
 
-        return hash.Select(key => new ConfigKey(key[(key.LastIndexOf(':') + 1)..], key));
+        public IConfig WithPrefix(string? keyPrefix) =>
+            string.IsNullOrWhiteSpace(keyPrefix) ? config : new KeyPrefixConfig(config, keyPrefix!);
     }
-
-    public static IEnumerable<ConnectionStringSettings> GetConnectionStrings(this IConfig config,
-        string keyPrefix, string? defaultProviderName)
-    {
-        var keyPrefixAndColon = string.IsNullOrWhiteSpace(keyPrefix) ? keyPrefix = string.Empty : keyPrefix + ":";
-
-        foreach (var name in config.GetChildren(keyPrefix))
-        {
-            var connectionName = keyPrefixAndColon + name.Name;
-
-            if (!config.TryGetProperty($"{connectionName}:ConnectionString", out var connectionString) &&
-                !config.TryGetProperty(connectionName, out connectionString) ||
-                string.IsNullOrWhiteSpace(connectionString)) continue;
-
-            config.TryGetProperty($"{connectionName}:ProviderName", out var providerName);
-
-            yield return new(name.Name, connectionString, providerName ?? defaultProviderName);
-        }
-    }
-
-    public static IConfig WithPrefix(this IConfig config, string? keyPrefix) =>
-        string.IsNullOrWhiteSpace(keyPrefix) ? config : new KeyPrefixConfig(config, keyPrefix!);
 
     public record struct ConfigKey(string Name, string FullName);
 }

@@ -1,28 +1,26 @@
 ﻿using Com.Ctrip.Framework.Apollo.OpenApi;
+using Apollo.TestServer;
 using System.Text.Json;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace Apollo.OpenApi.Tests;
 
-public abstract class BaseTest
+[Collection("Apollo")]
+public abstract class BaseTest(ITestOutputHelper output, ApolloFixture fixture)
 {
-    private readonly ITestOutputHelper _output;
-
-    public static IOpenApiFactory Factory { get; } = new OpenApiFactory(new()
+    public IOpenApiFactory Factory { get; } = new OpenApiFactory(new()
     {
-        PortalUrl = new("http://81.68.181.139:8070"),
-        Token = "c8924e97b3dabe487e7472c71d91f34dcdfaeada85a3e4b18b68efb5e480074d"
+        PortalUrl = fixture.Server.PortalUrl,
+        Token = ApolloTestServer.Token
     });
 
-    public static IReadOnlyList<string> AppIds = new List<string> { "apollo.net", "SampleApp" };
+    public static readonly IReadOnlyList<string> AppIds = [ApolloTestServer.AppId];
 
-    public static string Env => "DEV";
+    public static string Env => "LOCAL";
 
-    public static IAppClusterClient CreateAppClusterClient() => Factory.CreateAppClusterClient(AppIds[0]);
+    public IAppClusterClient CreateAppClusterClient() => Factory.CreateAppClusterClient(AppIds[0]);
 
-    public static INamespaceClient CreateNamespaceClient() => Factory.CreateNamespaceClient(AppIds[0], Env);
+    public INamespaceClient CreateNamespaceClient() => Factory.CreateNamespaceClient(AppIds[0], Env);
 
-    protected BaseTest(ITestOutputHelper output) => _output = output;
-
-    protected void Dump(object? obj) => _output.WriteLine(JsonSerializer.Serialize(obj, new JsonSerializerOptions { WriteIndented = true }));
+    protected void Dump(object? obj) => output.WriteLine(JsonSerializer.Serialize(obj, new JsonSerializerOptions { WriteIndented = true }));
 }

@@ -5,18 +5,9 @@ namespace Com.Ctrip.Framework.Apollo.Util.Http;
 
 internal static class Signature
 {
-    public static long GetTimeStamp()
-    {
-#if NETFRAMEWORK
-        return (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
-#else
-        return DateTimeOffset.Now.ToUnixTimeMilliseconds();
-#endif
-    }
-
     public static IDictionary<string, string> BuildHttpHeaders(Uri url, string appId, string secret)
     {
-        var timestamp = GetTimeStamp().ToString(CultureInfo.InvariantCulture);
+        var timestamp = DateTimeOffset.Now.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
 
         return new Dictionary<string, string>
         {

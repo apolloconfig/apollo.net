@@ -28,7 +28,7 @@ public class ConfigUtil : IApolloOptions
         InitStartupTimeout();
 
         SpecialDelimiter = GetAppConfig(nameof(SpecialDelimiter))
-            ?.Split(new[] { ':' }, StringSplitOptions.RemoveEmptyEntries);
+            ?.Split([':'], StringSplitOptions.RemoveEmptyEntries);
 
         LocalIp = NetworkInterfaceManager.GetHostIp(PreferSubnet);
     }
@@ -127,7 +127,7 @@ public class ConfigUtil : IApolloOptions
     /// <returns> the env </returns>
     public Env Env => Enum.TryParse(GetAppConfig(nameof(Env)), true, out Env env) ? env : Env.Dev;
 
-    public IReadOnlyCollection<string>? PreferSubnet => GetAppConfig("PreferSubnet")?.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+    public IReadOnlyCollection<string>? PreferSubnet => GetAppConfig("PreferSubnet")?.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries);
 
     public string LocalIp { get; }
 
@@ -135,7 +135,7 @@ public class ConfigUtil : IApolloOptions
 
     public string? Secret => GetAppConfig(nameof(Secret));
 
-    public IReadOnlyCollection<string>? ConfigServer => GetAppConfig("ConfigServer")?.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+    public IReadOnlyCollection<string>? ConfigServer => GetAppConfig("ConfigServer")?.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries);
 
     private void InitTimeout()
     {

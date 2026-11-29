@@ -3,17 +3,15 @@ using Com.Ctrip.Framework.Apollo.Logging;
 
 namespace Com.Ctrip.Framework.Apollo.Internals;
 
-internal abstract class AbstractConfigRepository : IConfigRepository
+internal abstract class AbstractConfigRepository(string @namespace) : IConfigRepository
 {
     private static readonly Func<Action<LogLevel, FormattableString, Exception?>> Logger = static () =>
         LogManager.CreateLogger(typeof(AbstractConfigRepository));
 
-    private readonly List<IRepositoryChangeListener> _listeners = new();
+    private readonly List<IRepositoryChangeListener> _listeners = [];
     private readonly SemaphoreSlim _waitHandle = new(1, 1);
 
-    public string Namespace { get; }
-
-    protected AbstractConfigRepository(string @namespace) => Namespace = @namespace;
+    public string Namespace { get; } = @namespace;
 
     public abstract Properties GetConfig();
 

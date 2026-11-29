@@ -1,5 +1,21 @@
 ﻿﻿[Apollo配置中心](https://github.com/apolloconfig/apollo)的.Net客户端，更多关于Apollo配置中心的介绍，可以查看[Apollo配置中心Wiki](https://github.com/apolloconfig/apollo/wiki)。
 
+# 本地 Demo 和集成测试
+
+安装并启动 Docker，首次运行需要拉取 `mysql:8.0.36` 和 `nobodyiam/apollo-quick-start:3.0.0` 镜像。集成测试通过 Testcontainers 自动启动隔离的 Apollo 和 MySQL，使用随机端口，结束后删除容器；不需要预先启动远程 Apollo。
+
+每个 Demo 启动时都会自动创建独立的 Apollo 和 MySQL 容器，并在退出时清理，无需单独启动服务。传统 ASP.NET Demo 在首次请求触发应用启动时创建容器。容器使用随机端口，每次启动都会重新初始化数据。
+
+如果需要手动启动一个固定端口的独立服务（Demo 不使用此服务），可在终端运行：
+
+```powershell
+dotnet run --project demo\Apollo.TestServer.Host
+```
+
+该独立服务的 Config Service 使用 `http://localhost:8080`，Portal 使用 `http://localhost:8070`，示例应用为 `SampleApp`，环境为 `LOCAL`；确保这两个端口未被占用。在服务终端按 Enter 停止并清理容器，数据库数据不会持久化。
+
+数据库初始化脚本来自官方 [Apollo Quick Start](https://github.com/apolloconfig/apollo-quick-start/tree/f843a92147abf2996ace37407d303ba4adbd5401)，测试数据定义在 `demo\Apollo.TestServer\Sql\03-fixture.sql`。
+
 # 一、框架集成
 
 1. 与[Microsoft.Extensions.Configuration](https://docs.microsoft.com/zh-cn/aspnet/core/fundamentals/configuration/)集成请参考[Apollo.Configuration](https://github.com/apolloconfig/apollo.net/blob/main/src/Apollo.Configuration/README.md)，完全支持IConfiguration的变动通知

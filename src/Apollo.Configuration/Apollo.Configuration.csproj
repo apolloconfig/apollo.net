@@ -11,7 +11,7 @@
 
 $(PackageReleaseNotes)</Description>
     <RootNamespace>Com.Ctrip.Framework.Apollo</RootNamespace>
-    <TargetFrameworks>net461;net6.0</TargetFrameworks>
+    <TargetFrameworks>net471;net8.0</TargetFrameworks>
     <Version>$(ApolloVersion).2</Version>
     <PolySharpExcludeGeneratedTypes>System.Runtime.CompilerServices.IsExternalInit</PolySharpExcludeGeneratedTypes>
   </PropertyGroup>
@@ -19,13 +19,13 @@ $(PackageReleaseNotes)</Description>
   <ItemGroup>
     <Using Include="Microsoft.Extensions.Configuration" />
 
-    <InternalsVisibleTo Include="Apollo.Configuration.Tests" Key="$(PublicKey)" />
+    <InternalsVisibleTo Include="Apollo.Configuration.Tests" />
 
     <ProjectReference Include="..\Apollo\Apollo.csproj" />
 
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="6.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="6.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
   </ItemGroup>
 
 </Project>

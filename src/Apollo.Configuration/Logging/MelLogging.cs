@@ -7,7 +7,7 @@ public static class MelLogging
     public static void UseMel(ILoggerFactory loggerFactory)
     {
         loggerFactory.ThrowIfNull();
-#pragma warning disable CA1848, CA2254
+#pragma warning disable CA1848, CA2254, CA1873
         LogManager.LogFactory = logger =>
             (level, msg, ex) => loggerFactory.CreateLogger(logger).Log(Convert(level), ex, msg.Format, msg.GetArguments());
     }

@@ -1,21 +1,12 @@
 ﻿namespace Com.Ctrip.Framework.Apollo.OpenApi;
 
-public class NamespaceClient : OpenApiClient, INamespaceClient
+public class NamespaceClient(Func<HttpClient> httpClientFactory, string appId, string env, string cluster, string @namespace) : OpenApiClient(httpClientFactory), INamespaceClient
 {
-    public NamespaceClient(Func<HttpClient> httpClientFactory, string appId, string env, string cluster, string @namespace)
-        : base(httpClientFactory)
-    {
-        AppId = appId;
-        Env = env;
-        Cluster = cluster;
-        Namespace = @namespace;
-    }
+    public string AppId { get; } = appId;
 
-    public string AppId { get; }
+    public string Env { get; } = env;
 
-    public string Env { get; }
+    public string Cluster { get; } = cluster;
 
-    public string Cluster { get; }
-
-    public string Namespace { get; }
+    public string Namespace { get; } = @namespace;
 }

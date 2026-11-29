@@ -33,26 +33,27 @@ public static class LogManager
         }
     }
 
-    internal static void Error(this Action<LogLevel, FormattableString, Exception?> logger,
-        FormattableString message) => logger(LogLevel.Error, message, null);
+    extension(Action<LogLevel, FormattableString, Exception?> logger)
+    {
+        internal void Error(FormattableString message) => logger(LogLevel.Error, message, null);
 
-    internal static void Error(this Action<LogLevel, FormattableString, Exception?> logger, Exception exception) =>
-        logger(LogLevel.Error,
-            exception is ApolloConfigException ace ? ace.FormattableMessage : $"{exception.Message}", exception);
+        internal void Error(Exception exception) =>
+            logger(LogLevel.Error,
+                exception is ApolloConfigException ace ? ace.FormattableMessage : $"{exception.Message}", exception);
 
-    internal static void Error(this Action<LogLevel, FormattableString, Exception?> logger, FormattableString message,
-        Exception exception) => logger(LogLevel.Error, message, exception);
+        internal void Error(FormattableString message,
+            Exception exception) => logger(LogLevel.Error, message, exception);
 
-    internal static void Warn(this Action<LogLevel, FormattableString, Exception?> logger, Exception exception) =>
-        logger(LogLevel.Warning,
-            exception is ApolloConfigException ace ? ace.FormattableMessage : $"{exception.Message}", exception);
+        internal void Warn(Exception exception) =>
+            logger(LogLevel.Warning,
+                exception is ApolloConfigException ace ? ace.FormattableMessage : $"{exception.Message}", exception);
 
-    internal static void Warn(this Action<LogLevel, FormattableString, Exception?> logger, FormattableString message) =>
-        logger(LogLevel.Warning, message, null);
+        internal void Warn(FormattableString message) =>
+            logger(LogLevel.Warning, message, null);
 
-    internal static void Warn(this Action<LogLevel, FormattableString, Exception?> logger, FormattableString message,
-        Exception exception) => logger(LogLevel.Warning, message, exception);
+        internal void Warn(FormattableString message,
+            Exception exception) => logger(LogLevel.Warning, message, exception);
 
-    internal static void Debug(this Action<LogLevel, FormattableString, Exception?> logger,
-        FormattableString message) => logger(LogLevel.Debug, message, null);
+        internal void Debug(FormattableString message) => logger(LogLevel.Debug, message, null);
+    }
 }

@@ -6,13 +6,13 @@ internal sealed class JsonConfigurationParser
 {
     private JsonConfigurationParser() { }
 
-    private readonly IDictionary<string, string> _data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _data = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly Stack<string> _context = new();
 
     public static IDictionary<string, string> Parse(string input) => new JsonConfigurationParser().ParseStream(input);
 
-    private IDictionary<string, string> ParseStream(string input)
+    private Dictionary<string, string> ParseStream(string input)
     {
         var jsonDocumentOptions = new JsonDocumentOptions
         {
@@ -31,7 +31,7 @@ internal sealed class JsonConfigurationParser
         return _data;
     }
 
-    private void VisitObjectElement(JsonElement element)
+    private void VisitObjectElement(in JsonElement element)
     {
         var isEmpty = true;
 
@@ -46,7 +46,7 @@ internal sealed class JsonConfigurationParser
         SetNullIfElementIsEmpty(isEmpty);
     }
 
-    private void VisitArrayElement(JsonElement element)
+    private void VisitArrayElement(in JsonElement element)
     {
         var index = 0;
 
@@ -67,7 +67,7 @@ internal sealed class JsonConfigurationParser
             _data[_context.Peek()] = string.Empty;
     }
 
-    private void VisitValue(JsonElement value)
+    private void VisitValue(in JsonElement value)
     {
         Debug.Assert(_context.Count > 0);
 

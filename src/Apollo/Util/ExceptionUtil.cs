@@ -32,7 +32,7 @@ internal static class ExceptionUtil
             builder.Append(" [Cause: ").Append(cause.Message);
         }
 
-        builder.Append(new string(']', counter));
+        builder.Append(']', counter);
 
         return $"{builder}";
     }

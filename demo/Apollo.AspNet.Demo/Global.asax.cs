@@ -1,33 +1,50 @@
-﻿using Com.Ctrip.Framework.Apollo;
+﻿using Apollo.TestServer;
+using Com.Ctrip.Framework.Apollo;
 using Com.Ctrip.Framework.Apollo.ConfigAdapter;
-using Com.Ctrip.Framework.Apollo.Enums;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Web;
-using ConfigurationManager = System.Configuration.ConfigurationManager;
 
 namespace Apollo.AspNet.Demo;
 
 public class Global : HttpApplication
 {
+    private static ApolloTestServer? _server;
+    private static string? _previousConfigServer;
     public static IConfiguration Configuration { get; private set; } = default!;
 
     protected void Application_Start(object sender, EventArgs e)
     {
-        YamlConfigAdapter.Register();
+        var server = new ApolloTestServer();
+        _previousConfigServer = Environment.GetEnvironmentVariable("Apollo:ConfigServer");
+        try
+        {
+            server.StartAsync().GetAwaiter().GetResult();
+            Environment.SetEnvironmentVariable("Apollo:ConfigServer", server.ConfigServer);
 
-        Configuration = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
-            .AddApollo(new ApolloOptions
-            {
-                AppId = ConfigurationManager.AppSettings["Apollo:AppId"],
-                MetaServer = ConfigurationManager.AppSettings["Apollo:MetaServer"],
-                Secret = ConfigurationManager.AppSettings["Apollo:Secret"]
-            })
-            .AddDefault(ConfigFileFormat.Xml)
-            .AddDefault(ConfigFileFormat.Json)
-            .AddDefault(ConfigFileFormat.Yml)
-            .AddDefault(ConfigFileFormat.Yaml)
-            .AddDefault()
-            .Build();
+            YamlConfigAdapter.Register();
+
+            Configuration = new ConfigurationBuilder()
+                .AddApollo(new ApolloOptions
+                {
+                    AppId = ApolloTestServer.AppId,
+                    ConfigServer = new[] { server.ConfigServer }
+                })
+                .AddDefault()
+                .Build();
+            _server = server;
+        }
+        catch
+        {
+            Environment.SetEnvironmentVariable("Apollo:ConfigServer", _previousConfigServer);
+            server.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            throw;
+        }
+    }
+
+    protected void Application_End(object sender, EventArgs e)
+    {
+        _server?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        Environment.SetEnvironmentVariable("Apollo:ConfigServer", _previousConfigServer);
     }
 }

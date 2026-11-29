@@ -33,18 +33,16 @@ public abstract class ContentConfigAdapter : IConfigAdapter
 
 public static class ConfigAdapterRegister
 {
-    private static readonly IDictionary<ConfigFileFormat, IConfigAdapter> Dic;
+    private static readonly Dictionary<ConfigFileFormat, IConfigAdapter> Dic = [];
 
     static ConfigAdapterRegister()
     {
-        Dic = new Dictionary<ConfigFileFormat, IConfigAdapter>();
-
         AddAdapter(ConfigFileFormat.Json, new JsonConfigAdapter());
         AddAdapter(ConfigFileFormat.Xml, new XmlConfigAdapter());
     }
 
     public static void AddAdapter(ConfigFileFormat format, IConfigAdapter adapter) =>
-        Dic[format] = adapter ?? throw new ArgumentNullException(nameof(adapter));
+        Dic[format] = adapter.ThrowIfNull();
 
     internal static bool TryGetAdapter(ConfigFileFormat format, [NotNullWhen(true)] out IConfigAdapter? adapter) =>
         Dic.TryGetValue(format, out adapter);

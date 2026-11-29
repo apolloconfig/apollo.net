@@ -1,0 +1,23 @@
+USE ApolloPortalDB;
+INSERT INTO Consumer (Id, AppId, Name) VALUES (1, 'test-client', 'Test client');
+INSERT INTO ConsumerToken (ConsumerId, Token) VALUES (1, 'local-test-token');
+INSERT INTO ConsumerRole (ConsumerId, RoleId) VALUES (1, 1), (1, 2), (1, 3);
+
+USE ApolloConfigDB;
+INSERT INTO Item (NamespaceId, `Key`, `Value`, LineNum) VALUES
+  (1, 'Timeout', '00:00:30', 2),
+  (1, 'ConnectionStrings:abc', 'Test connection string', 3),
+  (1, 'system:serviceModel:client', '<client><endpoint binding="basicHttpBinding" address="http://localhost:1234" name="test" contract="test" /></client>', 4),
+  (1, 'MaxValue', '100', 5),
+  (1, 'map:defg', '456', 6),
+  (1, 'Element:name', 'jkl', 7),
+  (1, 'Element:value', '300:00:304', 8);
+UPDATE `Release` SET Configurations = JSON_OBJECT(
+  'timeout', '00:00:30',
+  'ConnectionStrings:abc', 'Test connection string',
+  'system:serviceModel:client', '<client><endpoint binding="basicHttpBinding" address="http://localhost:1234" name="test" contract="test" /></client>',
+  'MaxValue', '100',
+  'map:defg', '456',
+  'Element:name', 'jkl',
+  'Element:value', '300:00:304'
+) WHERE Id = 1;

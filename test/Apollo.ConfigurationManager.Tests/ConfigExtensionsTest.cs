@@ -6,17 +6,13 @@ namespace Apollo.ConfigurationManager.Tests;
 
 public class ConfigExtensionsTest
 {
-    private class FakeConfig : IConfig
+    private class FakeConfig(IReadOnlyDictionary<string, string> data) : IConfig
     {
-        private readonly IReadOnlyDictionary<string, string> _data;
-
         public event Action<IConfig>? ConfigChanged = default;
 
-        public FakeConfig(IReadOnlyDictionary<string, string> data) => _data = data;
+        public IEnumerable<string> GetPropertyNames() => data.Keys;
 
-        public IEnumerable<string> GetPropertyNames() => _data.Keys;
-
-        public bool TryGetProperty(string key, [NotNullWhen(true)] out string? value) => _data.TryGetValue(key, out value);
+        public bool TryGetProperty(string key, [NotNullWhen(true)] out string? value) => data.TryGetValue(key, out value);
     }
 
     [Fact]
@@ -24,9 +20,9 @@ public class ConfigExtensionsTest
     {
         var config = new TestConfig(Create("a:B", "1"), Create("A:c", "2"), Create("A:C:d", "4"), Create("b", "3"));
 
-        Assert.Equal(new[] { "a", "b" }, config.GetChildren("").Select(x => x.Name));
-        Assert.Equal(new[] { "B", "c" }, config.GetChildren("a").Select(x => x.Name));
-        Assert.Equal(new[] { "a:B", "A:c" }, config.GetChildren("a").Select(x => x.FullName));
+        Assert.Equal(["a", "b"], config.GetChildren("").Select(x => x.Name));
+        Assert.Equal(["B", "c"], config.GetChildren("a").Select(x => x.Name));
+        Assert.Equal(["a:B", "A:c"], config.GetChildren("a").Select(x => x.FullName));
     }
 
     [Fact]
@@ -72,8 +68,8 @@ public class ConfigExtensionsTest
 
         config = config.WithPrefix("a");
 
-        Assert.Equal(new[] { "B", "c", "C:d" }, config.GetPropertyNames());
-        Assert.Equal(new[] { "1", "2", "4" }, config.GetPropertyNames().Select(p => config.TryGetProperty(p, out var v) ? v : ""));
+        Assert.Equal(["B", "c", "C:d"], config.GetPropertyNames());
+        Assert.Equal(["1", "2", "4"], config.GetPropertyNames().Select(p => config.TryGetProperty(p, out var v) ? v : ""));
     }
 
     private static KeyValuePair<string, string> Create(string key, string value) => new(key, value);

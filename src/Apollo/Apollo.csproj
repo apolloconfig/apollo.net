@@ -11,17 +11,18 @@
 
 $(PackageReleaseNotes)</Description>
     <RootNamespace>Com.Ctrip.Framework.Apollo</RootNamespace>
-    <TargetFrameworks>net461;net6.0</TargetFrameworks>
+    <TargetFrameworks>net471;net8.0</TargetFrameworks>
     <Version>$(ApolloVersion).0</Version>
+    <PolySharpIncludeGeneratedTypes>System.Diagnostics.CodeAnalysis.NotNullAttribute,System.Diagnostics.CodeAnalysis.NotNullWhenAttribute,System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute,System.Runtime.CompilerServices.CallerArgumentExpressionAttribute</PolySharpIncludeGeneratedTypes>
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Apollo.ConfigAdapter.Yaml.Tests" Key="$(PublicKey)" />
-    <InternalsVisibleTo Include="Apollo.ConfigurationManager.Tests" Key="$(PublicKey)" />
-    <InternalsVisibleTo Include="Apollo.Tests" Key="$(PublicKey)" />
-    <InternalsVisibleTo Include="Com.Ctrip.Framework.Apollo.ConfigAdapter.Yaml" Key="$(PublicKey)" />
-    <InternalsVisibleTo Include="Com.Ctrip.Framework.Apollo.Configuration" Key="$(PublicKey)" />
-    <InternalsVisibleTo Include="Com.Ctrip.Framework.Apollo.ConfigurationManager" Key="$(PublicKey)" />
+    <InternalsVisibleTo Include="Apollo.ConfigAdapter.Yaml.Tests" />
+    <InternalsVisibleTo Include="Apollo.ConfigurationManager.Tests" />
+    <InternalsVisibleTo Include="Apollo.Tests" />
+    <InternalsVisibleTo Include="Com.Ctrip.Framework.Apollo.ConfigAdapter.Yaml" />
+    <InternalsVisibleTo Include="Com.Ctrip.Framework.Apollo.Configuration" />
+    <InternalsVisibleTo Include="Com.Ctrip.Framework.Apollo.ConfigurationManager" />
   </ItemGroup>
 
   <ItemGroup>
@@ -47,7 +48,8 @@ $(PackageReleaseNotes)</Description>
 
     <Compile Remove="Util\QueryUtils.cs" Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'" />
 
-    <PackageReference Include="System.Net.Http.Json" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Primitives" Version="8.0.0" Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'" />
+    <PackageReference Include="System.Net.Http.Json" Version="8.0.0" />
 
     <Using Include="System.Net.Http.Json" />
     <Using Include="System.Text.Json" />

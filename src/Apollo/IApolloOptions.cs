@@ -1,4 +1,5 @@
 ﻿using Com.Ctrip.Framework.Apollo.Enums;
+using System.Net.Http;
 
 namespace Com.Ctrip.Framework.Apollo;
 

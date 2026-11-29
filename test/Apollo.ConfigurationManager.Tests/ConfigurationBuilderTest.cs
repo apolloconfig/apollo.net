@@ -10,6 +10,7 @@ MaxValue = 100
 map:defg = 456
 Element:name = jkl
 Element:value = 300:00:304*/
+[Collection("Apollo")]
 public class ConfigurationBuilderTest
 {
 #if NET471_OR_GREATER

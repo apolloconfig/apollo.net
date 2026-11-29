@@ -27,7 +27,8 @@ public class NodeReplaceSectionBuilder : ApolloConfigurationBuilder
 
         try
         {
-            using var reader = XmlReader.Create(xml);
+            using var text = new StringReader(xml);
+            using var reader = XmlReader.Create(text);
 
             doc.Load(reader);
         }

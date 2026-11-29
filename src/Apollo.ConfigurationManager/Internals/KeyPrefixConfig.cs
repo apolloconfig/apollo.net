@@ -1,10 +1,8 @@
 ﻿namespace Com.Ctrip.Framework.Apollo.Internals;
 
-internal sealed class KeyPrefixConfig : ConfigWrapper
+internal sealed class KeyPrefixConfig(IConfig config, string keyPrefix) : ConfigWrapper(config)
 {
-    private readonly string _keyPrefix;
-
-    public KeyPrefixConfig(IConfig config, string keyPrefix) : base(config) => _keyPrefix = keyPrefix + ":";
+    private readonly string _keyPrefix = keyPrefix + ":";
 
     public override bool TryGetProperty(string key, [NotNullWhen(true)] out string? value) =>
         Config.TryGetProperty(_keyPrefix + key, out value);

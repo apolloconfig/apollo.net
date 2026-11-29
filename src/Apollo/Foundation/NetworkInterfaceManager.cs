@@ -7,27 +7,26 @@ namespace Com.Ctrip.Framework.Apollo.Foundation;
 
 public class NetworkInterfaceManager
 {
-    private static readonly string[] HostIps = default!;
+    private static readonly string[] HostIps = [];
 
     static NetworkInterfaceManager()
     {
         try
         {
-            HostIps = NetworkInterface.GetAllNetworkInterfaces()
+            HostIps = [.. NetworkInterface.GetAllNetworkInterfaces()
                 .Where(network => network.OperationalStatus == OperationalStatus.Up)
                 .Select(network => network.GetIPProperties())
                 .OrderByDescending(properties => properties.GatewayAddresses.Count)
                 .SelectMany(properties => properties.UnicastAddresses)
                 .Where(address => !IPAddress.IsLoopback(address.Address) &&
                     address.Address.AddressFamily == AddressFamily.InterNetwork)
-                .Select(address => address.Address.ToString())
-                .ToArray();
+                .Select(address => address.Address.ToString())];
 
             if (HostIps.Length > 0) HostIp = HostIps[0];
         }
         catch
         {
-            HostIps = Array.Empty<string>();
+            HostIps = [];
         }
     }
 

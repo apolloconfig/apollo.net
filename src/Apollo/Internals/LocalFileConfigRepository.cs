@@ -32,7 +32,12 @@ internal class LocalFileConfigRepository : AbstractConfigRepository, IRepository
         _options = configUtil;
 
         var ext = Path.GetExtension(@namespace);
-        if (ext is { Length: > 1 } && Enum.TryParse(ext[1..], true, out ConfigFileFormat format))
+        if (ext is { Length: > 1 } &&
+#if NETFRAMEWORK
+            Enum.TryParse(ext.Substring(1), true, out ConfigFileFormat format))
+#else
+            Enum.TryParse(ext.AsSpan(1), true, out ConfigFileFormat format))
+#endif
             Format = format;
 
         PrepareConfigCacheDir();
@@ -110,7 +115,14 @@ internal class LocalFileConfigRepository : AbstractConfigRepository, IRepository
 
             // If the config fails to be obtained at startup and there is no local cache, wait until successful or timeout.
             if (_fileProperties == null)
-                await Task.WhenAny((_tcs = new()).Task, Task.Delay(_options.StartupTimeout)).ConfigureAwait(false);
+            {
+                using var cts = new CancellationTokenSource();
+
+                await Task.WhenAny((_tcs = new()).Task, Task.Delay(_options.StartupTimeout, cts.Token))
+                    .ConfigureAwait(false);
+
+                cts.Cancel();
+            }
         }
     }
 

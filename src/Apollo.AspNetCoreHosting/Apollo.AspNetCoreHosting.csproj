@@ -12,7 +12,7 @@
 
 $(PackageReleaseNotes)</Description>
     <RootNamespace>Microsoft.AspNetCore.Hosting</RootNamespace>
-    <TargetFramework>net6.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <Version>$(ApolloVersion).1</Version>
   </PropertyGroup>
 

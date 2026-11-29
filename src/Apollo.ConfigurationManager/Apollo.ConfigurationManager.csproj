@@ -17,7 +17,7 @@ $(PackageReleaseNotes)</Description>
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Apollo.ConfigurationManager.Tests" Key="$(PublicKey)" />
+    <InternalsVisibleTo Include="Apollo.ConfigurationManager.Tests" />
 
     <ProjectReference Include="..\Apollo\Apollo.csproj" />
 

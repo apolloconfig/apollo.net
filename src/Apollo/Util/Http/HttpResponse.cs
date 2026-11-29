@@ -1,14 +1,8 @@
 ﻿namespace Com.Ctrip.Framework.Apollo.Util.Http;
 
-public class HttpResponse<T>
+public class HttpResponse<T>(HttpStatusCode statusCode, T? body = default)
 {
-    public HttpResponse(HttpStatusCode statusCode, T? body = default)
-    {
-        StatusCode = statusCode;
-        Body = body;
-    }
+    public HttpStatusCode StatusCode { get; } = statusCode;
 
-    public HttpStatusCode StatusCode { get; }
-
-    public T? Body { get; }
+    public T? Body { get; } = body;
 }

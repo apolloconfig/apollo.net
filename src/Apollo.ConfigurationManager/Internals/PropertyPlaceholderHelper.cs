@@ -145,32 +145,35 @@ internal static class PropertyPlaceholderHelper
         return true;
     }
 
-    private static void Replace(this StringBuilder builder, int start, int end, string str) =>
-        builder.ThrowIfNull().Remove(start, end - start).Insert(start, str);
-
-    private static int IndexOf(this StringBuilder builder, string str, int start)
+    extension(StringBuilder builder)
     {
-        if (start + str.Length > builder.Length) return -1;
+        private void Replace(int start, int end, string str) =>
+            builder.ThrowIfNull().Remove(start, end - start).Insert(start, str);
 
-        for (var i = start; i < builder.Length; i++)
+        private int IndexOf(string str, int start)
         {
-            var j = 0;
-            for (; j < str.Length; j++)
-                if (builder[i + j] != str[j])
-                    break;
+            if (start + str.Length > builder.Length) return -1;
 
-            if (j == str.Length) return i;
+            for (var i = start; i < builder.Length; i++)
+            {
+                var j = 0;
+                for (; j < str.Length; j++)
+                    if (builder[i + j] != str[j])
+                        break;
+
+                if (j == str.Length) return i;
+            }
+
+            return -1;
         }
 
-        return -1;
-    }
+        private string Substring(int start, int end)
+        {
+            var array = new char[end - start];
 
-    private static string Substring(this StringBuilder builder, int start, int end)
-    {
-        var array = new char[end - start];
+            builder.CopyTo(start, array, 0, array.Length);
 
-        builder.CopyTo(start, array, 0, array.Length);
-
-        return new(array);
+            return new(array);
+        }
     }
 }

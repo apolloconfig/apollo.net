@@ -10,14 +10,14 @@ namespace Com.Ctrip.Framework.Apollo.Internals;
 
 internal class ConfigServiceLocator : IDisposable
 {
-    private static readonly char[] MetaServerSeparator = { ',', ';' };
+    private static readonly char[] MetaServerSeparator = [',', ';'];
     private static readonly Func<Action<LogLevel, FormattableString, Exception?>> Logger = () => LogManager.CreateLogger(typeof(ConfigServiceLocator));
 
     private readonly HttpUtil _httpUtil;
     private readonly IApolloOptions _options;
     private readonly Timer? _timer;
     private readonly CancellationTokenSource _cts = new();
-    private IList<ServiceDto> _configServices = new List<ServiceDto>();
+    private IList<ServiceDto> _configServices = [];
     private Task? _updateConfigServicesTask;
 
     public ConfigServiceLocator(HttpUtil httpUtil, IApolloOptions configUtil)
@@ -27,13 +27,13 @@ internal class ConfigServiceLocator : IDisposable
 
         var serviceDtos = GetCustomizedConfigService(configUtil);
 
-        if (serviceDtos == null || serviceDtos.Count < 1)
+        if (serviceDtos == null || serviceDtos.Length < 1)
             _timer = new(SchedulePeriodicRefresh, null, 0, _options.RefreshInterval);
         else
             _configServices = serviceDtos;
     }
 
-    private static IList<ServiceDto>? GetCustomizedConfigService(IApolloOptions configUtil) =>
+    private static ServiceDto[]? GetCustomizedConfigService(IApolloOptions configUtil) =>
         configUtil.ConfigServer?
             .Select(configServiceUrl => new ServiceDto
             {
@@ -116,17 +116,16 @@ internal class ConfigServiceLocator : IDisposable
     }
 
     private IReadOnlyList<Uri> AssembleMetaServiceUrl() =>
-        (_options.MetaServer?
+    [
+        .. (_options.MetaServer?
             .Split(MetaServerSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Select(uri => Uri.TryCreate(uri, UriKind.Absolute, out _) ? uri : default!)
-            .Where(uri => uri != default!)
+            .Select(uri => Uri.TryCreate(uri, UriKind.Absolute, out _) ? uri : default)
+            .Where(uri => uri != default)
             .DefaultIfEmpty(ConfigConsts.DefaultMetaServerUrl)
-            .ToArray() ?? new[] { ConfigConsts.DefaultMetaServerUrl })
+            .ToArray() ?? [ConfigConsts.DefaultMetaServerUrl])
         .Select(uri =>
         {
-            if (uri[^1] != '/') uri += "/";
-
-            var uriBuilder = new UriBuilder(uri + "services/config");
+            var uriBuilder = new UriBuilder(uri?.TrimEnd('/') + "/services/config");
 #if NETFRAMEWORK
             // 不要使用HttpUtility.ParseQueryString()，.NET Framework里会死锁
             var query = new Dictionary<string, string?>();
@@ -144,7 +143,7 @@ internal class ConfigServiceLocator : IDisposable
             return uriBuilder.Uri;
         })
         .OrderBy(static _ => Guid.NewGuid())
-        .ToArray();
+    ];
 
     public void Dispose()
     {

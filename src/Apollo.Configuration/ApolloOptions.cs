@@ -6,25 +6,20 @@ namespace Com.Ctrip.Framework.Apollo;
 
 public class ApolloOptions : IApolloOptions, IDisposable
 {
-    /// <summary>
-    /// Get the app id for the current application.
-    /// </summary>
-    /// <returns> the app id or ConfigConsts.NO_APPID_PLACEHOLDER if app id is not available</returns>
-    private string _appId = ConfigConsts.NoAppidPlaceholder;
-    private string? _dataCenter;
     private string? _cluster;
-    private string? _metaServer;
 
     public string AppId
     {
-        get => _appId;
+        get;
         set
         {
             LocalCacheDir ??= Path.Combine(ConfigConsts.DefaultLocalCacheDir, value);
 
-            _appId = value;
+            field = value;
         }
-    }
+#pragma warning disable SA1500, SA1513
+    } = ConfigConsts.NoAppidPlaceholder;
+#pragma warning restore SA1513, SA1500
 
     /// <summary>
     /// Get the data center info for the current application.
@@ -32,13 +27,13 @@ public class ApolloOptions : IApolloOptions, IDisposable
     /// <returns> the current data center, null if there is no such info. </returns>
     public virtual string? DataCenter
     {
-        get => _dataCenter;
+        get;
         set
         {
-            _dataCenter = value;
+            field = value;
 
-            if (string.IsNullOrEmpty(_cluster) && !string.IsNullOrEmpty(_dataCenter))
-                _cluster = _dataCenter;
+            if (string.IsNullOrEmpty(_cluster) && !string.IsNullOrEmpty(field))
+                _cluster = field;
         }
     }
 
@@ -78,14 +73,13 @@ public class ApolloOptions : IApolloOptions, IDisposable
     {
         get
         {
-            if (!string.IsNullOrWhiteSpace(_metaServer)) return _metaServer;
+            if (!string.IsNullOrWhiteSpace(field)) return field;
 
-            if (Meta != default! && Meta.TryGetValue(Env.ToString(), out var meta)
-                                 && !string.IsNullOrWhiteSpace(meta)) return meta;
-
-            return ConfigConsts.DefaultMetaServerUrl;
+            return Meta.TryGetValue(Env.ToString(), out var meta) && !string.IsNullOrWhiteSpace(meta)
+                ? meta
+                : ConfigConsts.DefaultMetaServerUrl;
         }
-        set => _metaServer = value == ConfigConsts.DefaultMetaServerUrl ? null : value;
+        set => field = value == ConfigConsts.DefaultMetaServerUrl ? null : value;
     }
 
     public string? Secret { get; set; }
@@ -100,20 +94,20 @@ public class ApolloOptions : IApolloOptions, IDisposable
 
     public string? LocalCacheDir { get; set; }
 
-    public IDictionary<string, string> Meta { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-    private HttpMessageHandler _handler = new HttpClientHandler();
+    public Dictionary<string, string> Meta { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public HttpMessageHandler HttpMessageHandler
     {
-        get => _handler;
+        get;
         set
         {
-            if (_handler == value) return;
+            if (field == value) return;
 
-            Interlocked.Exchange(ref _handler, value).Dispose();
+            Interlocked.Exchange(ref field, value).Dispose();
         }
-    }
+#pragma warning disable SA1500, SA1513
+    } = new HttpClientHandler();
+#pragma warning restore SA1513, SA1500
 
     public ICacheFileProvider CacheFileProvider { get; set; } = new LocalPlaintextCacheFileProvider();
 
@@ -124,7 +118,7 @@ public class ApolloOptions : IApolloOptions, IDisposable
 
     public void Dispose()
     {
-        _handler.Dispose();
+        HttpMessageHandler.Dispose();
 
         GC.SuppressFinalize(this);
     }

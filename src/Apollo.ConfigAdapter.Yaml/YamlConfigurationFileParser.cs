@@ -6,7 +6,7 @@ namespace Com.Ctrip.Framework.Apollo.ConfigAdapter;
 
 internal sealed class YamlConfigurationFileParser
 {
-    private readonly IDictionary<string, string> _data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _data = new(StringComparer.OrdinalIgnoreCase);
     private readonly Stack<string> _context = new();
     private string _currentPath = string.Empty;
 
@@ -46,14 +46,14 @@ internal sealed class YamlConfigurationFileParser
         }
     }
 
-    private static Exception UnsupportedKeyType(YamlNode node, string path) =>
-        new FormatException($"Unsupported YAML key type '{node.GetType().Name} was found. Path '{path}', line {node.Start.Line} position {node.Start.Column}.");
+    private static FormatException UnsupportedKeyType(YamlNode node, string path) =>
+        new($"Unsupported YAML key type '{node.GetType().Name} was found. Path '{path}', line {node.Start.Line} position {node.Start.Column}.");
 
-    private static Exception UnsupportedNodeType(YamlNode node, string path) =>
-        new FormatException($"Unsupported YAML node type '{node.GetType().Name} was found. Path '{path}', line {node.Start.Line} position {node.Start.Column}.");
+    private static FormatException UnsupportedNodeType(YamlNode node, string path) =>
+        new($"Unsupported YAML node type '{node.GetType().Name} was found. Path '{path}', line {node.Start.Line} position {node.Start.Column}.");
 
-    private static Exception UnsupportedMergeKeys(YamlNode node, YamlNode parent, string path) =>
-        new FormatException($"Unsupported YAML merge keys '{node.GetType().Name} was found. Path '{path}', line {parent.Start.Line} position {parent.Start.Column}.");
+    private static FormatException UnsupportedMergeKeys(YamlNode node, YamlNode parent, string path) =>
+        new($"Unsupported YAML merge keys '{node.GetType().Name} was found. Path '{path}', line {parent.Start.Line} position {parent.Start.Column}.");
 
     private void VisitYamlScalarNode(string context, YamlScalarNode scalarNode)
     {

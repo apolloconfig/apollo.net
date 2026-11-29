@@ -12,9 +12,8 @@ public class Properties
 
     public Properties(Properties source) => _dict = new(source.ThrowIfNull()._dict, StringComparer.OrdinalIgnoreCase);
 
-    public static async Task<Properties> Read(Stream stream) => stream == null
-        ? throw new ArgumentNullException(nameof(stream))
-        : new(await JsonSerializer.DeserializeAsync<IDictionary<string, string>>(stream).ConfigureAwait(false));
+    public static async Task<Properties> Read(Stream stream) =>
+        new(await JsonSerializer.DeserializeAsync<IDictionary<string, string>>(stream).ConfigureAwait(false));
 
     internal Properties SpecialDelimiter(IReadOnlyCollection<string>? specialDelimiter)
     {
@@ -47,7 +46,5 @@ public class Properties
 
     public ISet<string> GetPropertyNames() => new HashSet<string>(_dict.Keys);
 
-    public Task Store(Stream stream) => stream == null
-        ? throw new ArgumentNullException(nameof(stream))
-        : JsonSerializer.SerializeAsync(stream, _dict);
+    public Task Store(Stream stream) => JsonSerializer.SerializeAsync(stream, _dict);
 }

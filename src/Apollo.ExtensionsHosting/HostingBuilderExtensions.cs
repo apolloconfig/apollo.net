@@ -14,38 +14,29 @@ namespace Microsoft.Extensions.Hosting;
 public static class HostingBuilderExtensions
 #endif
 {
-    /// <param name="hostBuilder"></param>
-    /// <param name="fromAppConfiguration">apollo config source. false: environment variables, commandline and so on, true：appsettings.json and so on</param>
-    /// <param name="key">apollo config prefix</param>
-    public static IHostBuilder AddApollo(this IHostBuilder hostBuilder, bool fromAppConfiguration = true,
-        string key = "apollo")
+    extension(IHostBuilder hostBuilder)
     {
-        if (hostBuilder == null) throw new ArgumentNullException(nameof(hostBuilder));
+        /// <param name="fromAppConfiguration">apollo config source. false: environment variables, commandline and so on, true：appsettings.json and so on</param>
+        /// <param name="key">apollo config prefix</param>
+        public IHostBuilder AddApollo(bool fromAppConfiguration = true, string key = "apollo") =>
+            fromAppConfiguration
+                ? hostBuilder.ConfigureAppConfiguration((_, builder) =>
+                    builder.AddApollo(builder.Build().GetSection(key)))
+                : hostBuilder.ConfigureAppConfiguration((context, builder) =>
+                    builder.AddApollo(context.Configuration.GetSection(key)));
 
-        return fromAppConfiguration
-            ? hostBuilder.ConfigureAppConfiguration((_, builder) => builder.AddApollo(builder.Build().GetSection(key)))
-            : hostBuilder.ConfigureAppConfiguration((context, builder) =>
-                builder.AddApollo(context.Configuration.GetSection(key)));
-    }
+        public IHostBuilder AddApollo(string appId, string metaServer) =>
+            hostBuilder.ConfigureAppConfiguration((_, builder) => builder.AddApollo(appId, metaServer));
 
-    public static IHostBuilder AddApollo(this IHostBuilder hostBuilder, string appId, string metaServer)
-    {
-        if (hostBuilder == null) throw new ArgumentNullException(nameof(hostBuilder));
-        if (appId == null) throw new ArgumentNullException(nameof(appId));
-        if (metaServer == null) throw new ArgumentNullException(nameof(metaServer));
+        public IHostBuilder AddApollo(Action<ApolloOptions> configure)
+        {
+            var options = new ApolloOptions();
 
-        return hostBuilder.ConfigureAppConfiguration((_, builder) => builder.AddApollo(appId, metaServer));
-    }
+            ArgumentNullException.ThrowIfNull(configure);
 
-    public static IHostBuilder AddApollo(this IHostBuilder hostBuilder, Action<ApolloOptions> configure)
-    {
-        if (hostBuilder == null) throw new ArgumentNullException(nameof(hostBuilder));
-        if (configure == null) throw new ArgumentNullException(nameof(configure));
+            configure(options);
 
-        var options = new ApolloOptions();
-
-        configure(options);
-
-        return hostBuilder.ConfigureAppConfiguration((_, builder) => builder.AddApollo(options));
+            return hostBuilder.ConfigureAppConfiguration((_, builder) => builder.AddApollo(options));
+        }
     }
 }

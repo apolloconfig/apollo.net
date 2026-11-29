@@ -1,16 +1,8 @@
 ﻿namespace Com.Ctrip.Framework.Apollo.Exceptions;
 
-public class ApolloConfigStatusCodeException : Exception
+public class ApolloConfigStatusCodeException(HttpStatusCode statusCode, string message) : Exception($"[status code: {statusCode:D}] {message}")
 {
-    public ApolloConfigStatusCodeException(HttpStatusCode statusCode, string message)
-        : base($"[status code: {statusCode:D}] {message}")
-    {
-        StatusCode = statusCode;
+    public virtual HttpStatusCode StatusCode { get; } = statusCode;
 
-        FormattableMessage = $"[status code: {statusCode:D}] {message}";
-    }
-
-    public virtual HttpStatusCode StatusCode { get; }
-
-    public FormattableString FormattableMessage { get; }
+    public FormattableString FormattableMessage { get; } = $"[status code: {statusCode:D}] {message}";
 }

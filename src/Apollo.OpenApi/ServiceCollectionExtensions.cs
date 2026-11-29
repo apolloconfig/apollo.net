@@ -1,4 +1,5 @@
-﻿using Com.Ctrip.Framework.Apollo.OpenApi;
+﻿using Com.Ctrip.Framework.Apollo;
+using Com.Ctrip.Framework.Apollo.OpenApi;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -7,26 +8,29 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddApolloOpenApi(this IServiceCollection services) =>
-        services.AddApolloOpenApi(ServiceLifetime.Singleton);
-
-    public static IServiceCollection AddApolloOpenApi(this IServiceCollection services, ServiceLifetime lifetime,
-        string handlerName = "")
+    extension(IServiceCollection services)
     {
-        if (services == null) throw new ArgumentNullException(nameof(services));
+        public IServiceCollection AddApolloOpenApi() =>
+            services.AddApolloOpenApi(ServiceLifetime.Singleton);
 
-        services.AddHttpClient();
+        public IServiceCollection AddApolloOpenApi(ServiceLifetime lifetime,
+            string handlerName = "")
+        {
+            ArgumentNullException.ThrowIfNull(services);
 
-        if (lifetime == ServiceLifetime.Singleton)
-            services.TryAddSingleton<IOpenApiFactory>(provider => new OpenApiFactory(
-                provider.GetRequiredService<IOptions<OpenApiOptions>>().Value,
-                () => provider.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(handlerName), false));
-        else
-            services.TryAdd(new ServiceDescriptor(typeof(IOpenApiFactory), provider => new OpenApiFactory(
-                    provider.GetRequiredService<IOptionsSnapshot<OpenApiOptions>>().Value,
-                    () => provider.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(handlerName), false),
-                lifetime));
+            services.AddHttpClient();
 
-        return services;
+            if (lifetime == ServiceLifetime.Singleton)
+                services.TryAddSingleton<IOpenApiFactory>(provider => new OpenApiFactory(
+                    provider.GetRequiredService<IOptions<OpenApiOptions>>().Value,
+                    () => provider.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(handlerName), false));
+            else
+                services.TryAdd(new ServiceDescriptor(typeof(IOpenApiFactory), provider => new OpenApiFactory(
+                        provider.GetRequiredService<IOptionsSnapshot<OpenApiOptions>>().Value,
+                        () => provider.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(handlerName), false),
+                    lifetime));
+
+            return services;
+        }
     }
 }

@@ -1,20 +1,17 @@
 ﻿using Com.Ctrip.Framework.Apollo.OpenApi;
 using Com.Ctrip.Framework.Apollo.OpenApi.Model;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Apollo.OpenApi.Tests;
 
-public class NamespaceClientTest : BaseTest
+public class NamespaceClientTest(ITestOutputHelper output, ApolloFixture fixture) : BaseTest(output, fixture)
 {
-    public NamespaceClientTest(ITestOutputHelper output) : base(output) { }
-
     [Fact]
     public async Task GetInfo()
     {
         var client = CreateNamespaceClient();
 
-        var result = await client.GetNamespaceInfo().ConfigureAwait(false);
+        var result = await client.GetNamespaceInfo(TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(client.AppId, result!.AppId);
@@ -23,7 +20,7 @@ public class NamespaceClientTest : BaseTest
     }
 
     [Fact]
-    public Task GetLock() => CreateNamespaceClient().GetNamespaceLock();
+    public Task GetLock() => CreateNamespaceClient().GetNamespaceLock(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task ItemTest()
@@ -33,8 +30,8 @@ public class NamespaceClientTest : BaseTest
         var value1 = Guid.NewGuid().ToString("N");
         var value2 = Guid.NewGuid().ToString("N");
 
-        Assert.Null(await client.GetItem(key).ConfigureAwait(false));
-        Assert.False(await client.RemoveItem(key, "apollo").ConfigureAwait(false));
+        Assert.Null(await client.GetItem(key, TestContext.Current.CancellationToken));
+        Assert.False(await client.RemoveItem(key, "apollo", TestContext.Current.CancellationToken));
 
         try
         {
@@ -43,31 +40,36 @@ public class NamespaceClientTest : BaseTest
                 Key = key,
                 Value = value1,
                 DataChangeCreatedBy = "apollo"
-            }).ConfigureAwait(false);
+            }, TestContext.Current.CancellationToken);
 
             Assert.NotNull(item);
             Assert.NotNull(item.DataChangeLastModifiedTime);
             Assert.NotNull(item.DataChangeCreatedBy);
             Assert.Equal(value1, item.Value);
 
-            var item2 = await client.GetItem(key).ConfigureAwait(false);
+            item.Value = value2;
+            var updated = await client.CreateOrUpdateItem(item, TestContext.Current.CancellationToken);
+            Assert.NotNull(updated);
+            Assert.Equal(value2, updated.Value);
+
+            var item2 = await client.GetItem(key, TestContext.Current.CancellationToken);
 
             Assert.NotNull(item2);
-            Assert.Equal(value1, item2!.Value);
+            Assert.Equal(value2, item2!.Value);
 
-            item2.Value = value2;
+            item2.Value = value1;
             item2.DataChangeLastModifiedBy = item2.DataChangeCreatedBy;
 
-            await client.UpdateItem(item2).ConfigureAwait(false);
+            await client.UpdateItem(item2, TestContext.Current.CancellationToken);
 
-            item2 = await client.GetItem(key).ConfigureAwait(false);
+            item2 = await client.GetItem(key, TestContext.Current.CancellationToken);
 
-            Assert.NotNull(item);
-            Assert.Equal(value2, item!.Value);
+            Assert.NotNull(item2);
+            Assert.Equal(value1, item2.Value);
         }
-        catch
+        finally
         {
-            Assert.True(await client.RemoveItem(key, "apollo").ConfigureAwait(false));
+            await client.RemoveItem(key, "apollo", TestContext.Current.CancellationToken);
         }
 
         key = Guid.NewGuid().ToString("N");
@@ -78,21 +80,21 @@ public class NamespaceClientTest : BaseTest
                 Key = key,
                 Value = value1,
                 DataChangeCreatedBy = "apollo"
-            }).ConfigureAwait(false);
+            }, TestContext.Current.CancellationToken);
 
             Assert.NotNull(item);
             Assert.NotNull(item!.DataChangeLastModifiedTime);
             Assert.NotNull(item.DataChangeCreatedBy);
             Assert.Equal(value1, item.Value);
 
-            var item2 = await client.GetItem(key).ConfigureAwait(false);
+            var item2 = await client.GetItem(key, TestContext.Current.CancellationToken);
 
             Assert.NotNull(item2);
             Assert.Equal(value1, item2!.Value);
         }
-        catch
+        finally
         {
-            Assert.True(await client.RemoveItem(key, "apollo").ConfigureAwait(false));
+            await client.RemoveItem(key, "apollo", TestContext.Current.CancellationToken);
         }
     }
 
@@ -108,21 +110,21 @@ public class NamespaceClientTest : BaseTest
             ReleaseTitle = $"{DateTime.Now:yyyyMMddHHmmss}-release"
         };
 
-        var result = await client.Publish(release).ConfigureAwait(false);
+        var result = await client.Publish(release, TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(client.AppId, result.AppId);
         Assert.Equal(client.Cluster, result.ClusterName);
         Assert.Equal(client.Namespace, result.NamespaceName);
-        Assert.Equal(result.Comment, result.Comment);
+        Assert.Equal(release.ReleaseComment, result.Comment);
         Assert.NotNull(result.Configurations);
         Assert.NotEmpty(result.Configurations!);
 
-        var latestActiveRelease = await client.GetLatestActiveRelease().ConfigureAwait(false);
+        var latestActiveRelease = await client.GetLatestActiveRelease(TestContext.Current.CancellationToken);
 
         Assert.NotNull(latestActiveRelease);
 
-        await client.Rollback("apollo", latestActiveRelease.Id).ConfigureAwait(false);
+        await client.Rollback("apollo", latestActiveRelease.Id, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -130,7 +132,7 @@ public class NamespaceClientTest : BaseTest
     {
         var client = CreateNamespaceClient();
 
-        var result = await client.GetItems().ConfigureAwait(false);
+        var result = await client.GetItems(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(result.Total > 0);
 

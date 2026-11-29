@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Apollo.ConfigurationManager\Apollo.ConfigurationManager.csproj" />
+    <ProjectReference Include="..\..\demo\Apollo.TestServer\Apollo.TestServer.csproj" />
 
     <Reference Include="System.Configuration" />
     <Reference Include="System.ServiceModel" />

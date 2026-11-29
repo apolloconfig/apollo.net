@@ -49,7 +49,7 @@ public class ConfigUtilTest
 
         Assert.Equal(ConfigConsts.DefaultMetaServerUrl, options.MetaServer);
 
-        appSettings = new();
+        appSettings = [];
         ConfigUtil.AppSettings = appSettings;
 
         appSettings.Add("Apollo:MetaServer", "https://abc:1234");
@@ -73,7 +73,7 @@ public class ConfigUtilTest
 
         Assert.Equal("https://pro:1234", options.MetaServer);
 
-        appSettings = new();
+        appSettings = [];
         ConfigUtil.AppSettings = appSettings;
 
         appSettings.Add("Apollo:Env", "Pro");
@@ -144,7 +144,7 @@ public class ConfigUtilTest
         }
         finally
         {
-            Environment.SetEnvironmentVariable("Apollo:DataCenter", null);
+            Environment.SetEnvironmentVariable("Apollo:AppId", null);
             Environment.SetEnvironmentVariable("Apollo:EnvironmentVariablePriority", null);
         }
     }

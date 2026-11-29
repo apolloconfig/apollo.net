@@ -10,37 +10,22 @@ using System.Web;
 
 namespace Com.Ctrip.Framework.Apollo.Internals;
 
-internal class RemoteConfigLongPollService : IDisposable
+internal class RemoteConfigLongPollService(ConfigServiceLocator serviceLocator, HttpUtil httpUtil,
+    IApolloOptions configUtil) : IDisposable
 {
     private static readonly Func<Action<LogLevel, FormattableString, Exception?>> Logger = () =>
         LogManager.CreateLogger(typeof(RemoteConfigLongPollService));
 
     private const long InitNotificationId = -1;
-    private readonly ConfigServiceLocator _serviceLocator;
-    private readonly HttpUtil _httpUtil;
-    private readonly IApolloOptions _options;
-    private readonly ISchedulePolicy _longPollFailSchedulePolicyInSecond;
-    private readonly ISchedulePolicy _longPollSuccessSchedulePolicyInMs;
-    private readonly ConcurrentDictionary<string, ISet<RemoteConfigRepository>> _longPollNamespaces;
-    private readonly ConcurrentDictionary<string, long?> _notifications;
+    private readonly ExponentialSchedulePolicy _longPollFailSchedulePolicyInSecond = new(1, 120);
+    private readonly ExponentialSchedulePolicy _longPollSuccessSchedulePolicyInMs = new(100, 1000);
+    private readonly ConcurrentDictionary<string, ISet<RemoteConfigRepository>> _longPollNamespaces = new();
+    private readonly ConcurrentDictionary<string, long?> _notifications = new();
 
     private readonly ConcurrentDictionary<string, ApolloNotificationMessages>
-        _remoteNotificationMessages; // namespaceName -> watchedKey -> notificationId
+        _remoteNotificationMessages = new(); // namespaceName -> watchedKey -> notificationId
 
     private CancellationTokenSource? _cts;
-
-    public RemoteConfigLongPollService(ConfigServiceLocator serviceLocator, HttpUtil httpUtil,
-        IApolloOptions configUtil)
-    {
-        _serviceLocator = serviceLocator;
-        _httpUtil = httpUtil;
-        _options = configUtil;
-        _longPollFailSchedulePolicyInSecond = new ExponentialSchedulePolicy(1, 120); // in second
-        _longPollSuccessSchedulePolicyInMs = new ExponentialSchedulePolicy(100, 1000); // in millisecond
-        _longPollNamespaces = new();
-        _notifications = new();
-        _remoteNotificationMessages = new();
-    }
 
     public void Submit(string namespaceName, RemoteConfigRepository remoteConfigRepository)
     {
@@ -67,7 +52,7 @@ internal class RemoteConfigLongPollService : IDisposable
                 restoreFlow = true;
             }
 
-            var unused = DoLongPollingRefresh(_options.AppId, _options.Cluster, _options.DataCenter, _cts.Token);
+            var unused = DoLongPollingRefresh(configUtil.AppId, configUtil.Cluster, configUtil.DataCenter, _cts.Token);
         }
         catch (Exception ex)
         {
@@ -94,7 +79,7 @@ internal class RemoteConfigLongPollService : IDisposable
             {
                 if (lastServiceDto == null)
                 {
-                    var configServices = await _serviceLocator.GetConfigServices().ConfigureAwait(false);
+                    var configServices = await serviceLocator.GetConfigServices().ConfigureAwait(false);
                     lastServiceDto = configServices[random.Next(configServices.Count)];
                 }
 
@@ -102,7 +87,7 @@ internal class RemoteConfigLongPollService : IDisposable
 
                 Logger().Debug($"Long polling from {url}");
 
-                var response = await _httpUtil
+                var response = await httpUtil
                     .DoGetAsync<IReadOnlyCollection<ApolloConfigNotification>>(url, 600000, cancellationToken)
                     .ConfigureAwait(false);
 
@@ -205,9 +190,7 @@ internal class RemoteConfigLongPollService : IDisposable
 
     private Uri AssembleLongPollRefreshUrl(string? uri, string appId, string cluster, string? dataCenter)
     {
-        if (uri?.EndsWith("/", StringComparison.Ordinal) == false) uri += "/";
-
-        var uriBuilder = new UriBuilder(uri + "notifications/v2");
+        var uriBuilder = new UriBuilder(uri?.TrimEnd('/') + "/notifications/v2");
 #if NETFRAMEWORK
         // 不要使用HttpUtility.ParseQueryString()，.NET Framework里会死锁
         var query = new Dictionary<string, string?>();
@@ -220,7 +203,7 @@ internal class RemoteConfigLongPollService : IDisposable
 
         if (!string.IsNullOrEmpty(dataCenter)) query["dataCenter"] = dataCenter!;
 
-        var localIp = _options.LocalIp;
+        var localIp = configUtil.LocalIp;
         if (!string.IsNullOrEmpty(localIp)) query["ip"] = localIp;
 #if NETFRAMEWORK
         uriBuilder.Query = QueryUtils.Build(query);
