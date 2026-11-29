@@ -14,7 +14,7 @@ public sealed class ApolloTestServer : IAsyncDisposable
     private readonly MySqlContainer _database;
     private readonly IContainer _apollo;
 
-    public ApolloTestServer(bool fixedPorts = false, bool incrementalSync = false)
+    public ApolloTestServer(bool fixedPorts = false, bool incrementalSync = false, bool requireAccessKey = false)
     {
         _network = new NetworkBuilder().Build();
         var database = new MySqlBuilder("mysql:8.0.36")
@@ -31,6 +31,11 @@ public sealed class ApolloTestServer : IAsyncDisposable
             database = database.WithResourceMapping(
                 System.Text.Encoding.UTF8.GetBytes("UPDATE ApolloConfigDB.ServerConfig SET `Value` = 'true' WHERE `Key` = 'config-service.incremental.change.enabled';"),
                 FilePath.Of("/docker-entrypoint-initdb.d/04-incremental.sql"));
+
+        if (requireAccessKey)
+            database = database.WithResourceMapping(
+                System.Text.Encoding.UTF8.GetBytes("INSERT INTO ApolloConfigDB.AccessKey (AppId, Secret, Mode, IsEnabled) VALUES ('SampleApp', 'local-fixture-key', 0, 1);"),
+                FilePath.Of("/docker-entrypoint-initdb.d/05-access-key.sql"));
 
         _database = database.Build();
 
