@@ -29,7 +29,12 @@ public class OpenApiFactory : IOpenApiFactory
         () => new(httpMessageHandlerFactory(), disposeHandler)
         {
             BaseAddress = _baseUri,
-            DefaultRequestHeaders = { Authorization = new(_options.Token.ThrowIfNull()) },
+            DefaultRequestHeaders =
+            {
+                Authorization = _options.Token!.StartsWith("apollo_pat_", StringComparison.Ordinal)
+                    ? new("Bearer", _options.Token)
+                    : new(_options.Token)
+            },
             Timeout = TimeSpan.FromMilliseconds(_options.Timeout)
         };
 

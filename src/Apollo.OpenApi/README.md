@@ -3,8 +3,14 @@
 > 安装[Com.Ctrip.Framework.Apollo.OpenApi](https://www.nuget.org/packages/Com.Ctrip.Framework.Apollo.OpenApi)包
 
 ``` C#
-var factory = new OpenApiFactory();
+var factory = new OpenApiFactory(new OpenApiOptions
+{
+    PortalUrl = new Uri("http://localhost:8070"),
+    Token = "<consumer-token-or-user-access-token>"
+});
 ```
+
+`Token` 接受现有 consumer token 或 Apollo 3.0 的 `apollo_pat_` 用户访问令牌；用户令牌自动以 Bearer 方式发送。用户令牌的范围、有效期和用户权限由服务端验证。
 
 # 二、使用依赖注入
 

@@ -8,6 +8,21 @@ namespace Apollo.OpenApi.Tests;
 public class OpenApiFactoryTest(ApolloFixture fixture)
 {
     [Fact]
+    public async Task UserAccessTokenAuthenticatesAgainstApollo3()
+    {
+        var client = new OpenApiFactory(new()
+            {
+                PortalUrl = fixture.Server.PortalUrl,
+                Token = "apollo_pat_test1234_demo-only-secret"
+            })
+            .CreateNamespaceClient("SampleApp", "LOCAL", "default", "application");
+
+        var item = await client.GetItem("MaxValue", TestContext.Current.CancellationToken);
+        Assert.NotNull(item);
+        Assert.Equal("100", item.Value);
+    }
+
+    [Fact]
     public async Task ExceptionTest()
     {
         Assert.Throws<ArgumentNullException>(() => new OpenApiFactory(new()));

@@ -2,6 +2,11 @@ USE ApolloPortalDB;
 INSERT INTO Consumer (Id, AppId, Name) VALUES (1, 'test-client', 'Test client');
 INSERT INTO ConsumerToken (ConsumerId, Token) VALUES (1, 'local-test-token');
 INSERT INTO ConsumerRole (ConsumerId, RoleId) VALUES (1, 1), (1, 2), (1, 3);
+INSERT INTO UserToken (UserId, Name, TokenPrefix, TokenHash, Scopes, Expires)
+VALUES ('apollo', 'local fixture', 'test1234',
+        SHA2('apollo_pat_test1234_demo-only-secret', 256),
+        '{"operations":["config:read"],"appIds":["SampleApp"],"envs":["LOCAL"]}',
+        DATE_ADD(NOW(), INTERVAL 1 DAY));
 
 USE ApolloConfigDB;
 UPDATE Item SET `Value` = '00:00:30' WHERE NamespaceId = 1 AND `Key` = 'timeout';
