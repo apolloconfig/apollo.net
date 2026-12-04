@@ -30,7 +30,7 @@ app.Run(context =>
     var value = context.RequestServices.GetRequiredService<IConfiguration>()[key];
     if (value != null) context.Response.StatusCode = 200;
 
-    context.Response.Headers["Content-Type"] = "text/html; charset=utf-8";
+    context.Response.Headers.ContentType = "text/html; charset=utf-8";
 
     return context.Response.WriteAsync(value ?? "undefined");
 });

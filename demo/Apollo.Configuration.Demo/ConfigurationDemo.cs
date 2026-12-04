@@ -29,8 +29,6 @@ internal class ConfigurationDemo : IDisposable
         _anotherConfig = _config.GetSection("a");
 
         _host.Services.GetRequiredService<IOptionsMonitor<Value>>().OnChange(OnChanged);
-
-        //new ConfigurationManagerDemo( host.Services.GetService<ApolloConfigurationManager>());
     }
 
     public string? GetConfig(string key)

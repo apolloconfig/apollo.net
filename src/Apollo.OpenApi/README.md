@@ -14,8 +14,6 @@ var factory = new OpenApiFactory(new OpenApiOptions
 
 # 二、使用依赖注入
 
-> 安装[Com.Ctrip.Framework.Apollo.OpenApi.DependencyInjection](https://www.nuget.org/packages/Com.Ctrip.Framework.Apollo.OpenApi.DependencyInjection)包
-
 ``` C#
 services.Configure<OpenApiOptions>(options => { }).AddApolloOpenApi();
 ```

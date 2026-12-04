@@ -1,4 +1,4 @@
-using Com.Ctrip.Framework.Apollo;
+﻿using Com.Ctrip.Framework.Apollo;
 using Com.Ctrip.Framework.Apollo.Core.Dto;
 using Com.Ctrip.Framework.Apollo.Exceptions;
 using Com.Ctrip.Framework.Apollo.Internals;
@@ -117,6 +117,7 @@ public class IncrementalSyncTest
                 await Task.Delay(Timeout.Infinite, token);
                 throw new InvalidOperationException();
             }
+
             requests.Add(request.RequestUri.Query);
             var count = requests.Count;
             if (count == 2)
@@ -124,6 +125,7 @@ public class IncrementalSyncTest
                 entered.SetResult(true);
                 await proceed.Task;
             }
+
             var json = count switch
             {
                 1 => """{"releaseKey":"v1","configurations":{"key":"old"}}""",
@@ -161,7 +163,7 @@ public class IncrementalSyncTest
         Assert.Equal("old", repository.GetConfig().GetProperty("key"));
         await repository.OnLongPollNotified(service, new());
         Assert.Equal("old", repository.GetConfig().GetProperty("key"));
-        Assert.Contains("releaseKey=v1", requests[requests.Count - 1]);
+        Assert.Contains("releaseKey=v1", requests[^1]);
         Assert.Contains(requests, query => !query.Contains("releaseKey") && query != requests[0]);
 
         async Task<HttpResponseMessage> Respond(HttpRequestMessage request, CancellationToken token)
@@ -171,6 +173,7 @@ public class IncrementalSyncTest
                 await Task.Delay(Timeout.Infinite, token);
                 throw new InvalidOperationException();
             }
+
             requests.Add(request.RequestUri.Query);
             if (requests.Count > 7) return new(HttpStatusCode.NotModified);
             var json = requests.Count == 1
@@ -325,7 +328,7 @@ public class IncrementalSyncTest
 
             var response = await _client.SendAsync(request, cancellationToken);
             if (response.StatusCode == HttpStatusCode.OK)
-                LastConfigResponse = await response.Content.ReadAsStringAsync();
+                LastConfigResponse = await response.Content.ReadAsStringAsync(cancellationToken);
 
             return response;
         }

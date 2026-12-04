@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Networks;
@@ -17,7 +17,7 @@ public sealed class ApolloTestServer : IAsyncDisposable
     public ApolloTestServer(bool fixedPorts = false, bool incrementalSync = false, bool requireAccessKey = false)
     {
         _network = new NetworkBuilder().Build();
-        var database = new MySqlBuilder("mysql:8.0.36")
+        var database = new MySqlBuilder("mysql")
             .WithNetwork(_network)
             .WithNetworkAliases("apollo-db")
             .WithEnvironment("TZ", "Asia/Shanghai")
@@ -29,13 +29,15 @@ public sealed class ApolloTestServer : IAsyncDisposable
 
         if (incrementalSync)
             database = database.WithResourceMapping(
-                System.Text.Encoding.UTF8.GetBytes("UPDATE ApolloConfigDB.ServerConfig SET `Value` = 'true' WHERE `Key` = 'config-service.incremental.change.enabled';"),
-                FilePath.Of("/docker-entrypoint-initdb.d/04-incremental.sql"));
+            [
+                .. "UPDATE ApolloConfigDB.ServerConfig SET `Value` = 'true' WHERE `Key` = 'config-service.incremental.change.enabled';"u8
+            ], FilePath.Of("/docker-entrypoint-initdb.d/04-incremental.sql"));
 
         if (requireAccessKey)
             database = database.WithResourceMapping(
-                System.Text.Encoding.UTF8.GetBytes("INSERT INTO ApolloConfigDB.AccessKey (AppId, Secret, Mode, IsEnabled) VALUES ('SampleApp', 'local-fixture-key', 0, 1);"),
-                FilePath.Of("/docker-entrypoint-initdb.d/05-access-key.sql"));
+            [
+                .. "INSERT INTO ApolloConfigDB.AccessKey (AppId, Secret, Mode, IsEnabled) VALUES ('SampleApp', 'local-fixture-key', 0, 1);"u8
+            ], FilePath.Of("/docker-entrypoint-initdb.d/05-access-key.sql"));
 
         _database = database.Build();
 
@@ -61,8 +63,13 @@ public sealed class ApolloTestServer : IAsyncDisposable
         await _network.CreateAsync().ConfigureAwait(false);
         await _database.StartAsync().ConfigureAwait(false);
         await _apollo.StartAsync().ConfigureAwait(false);
-        using var client = new HttpClient { BaseAddress = PortalUrl, Timeout = TimeSpan.FromSeconds(5) };
+
+        using var client = new HttpClient();
+
+        client.BaseAddress = PortalUrl;
+        client.Timeout = TimeSpan.FromSeconds(5);
         client.DefaultRequestHeaders.Add("Authorization", Token);
+
         var deadline = DateTime.UtcNow.AddMinutes(2);
         string? lastError = null;
         do

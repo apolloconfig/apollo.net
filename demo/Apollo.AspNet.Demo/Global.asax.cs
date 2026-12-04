@@ -28,7 +28,7 @@ public class Global : HttpApplication
                 .AddApollo(new ApolloOptions
                 {
                     AppId = ApolloTestServer.AppId,
-                    ConfigServer = new[] { server.ConfigServer }
+                    ConfigServer = [server.ConfigServer]
                 })
                 .AddDefault()
                 .Build();

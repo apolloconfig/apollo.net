@@ -1,4 +1,4 @@
-using Com.Ctrip.Framework.Apollo;
+﻿using Com.Ctrip.Framework.Apollo;
 using Com.Ctrip.Framework.Apollo.Core.Dto;
 using Com.Ctrip.Framework.Apollo.ConfigAdapter;
 using Com.Ctrip.Framework.Apollo.Internals;
@@ -44,8 +44,9 @@ public class LabelSyncTest
         foreach (var request in requests)
         {
             var parameter = request.Query.TrimStart('?').Split('&').SingleOrDefault(part => part.StartsWith("label="));
-            Assert.Equal(string.IsNullOrEmpty(label) ? null : label, parameter == null ? null : WebUtility.UrlDecode(parameter.Substring(6)));
+            Assert.Equal(string.IsNullOrEmpty(label) ? null : label, parameter == null ? null : WebUtility.UrlDecode(parameter[6..]));
         }
+
         Assert.Contains("releaseKey=v1", requests[1].Query);
         Assert.DoesNotContain("releaseKey", requests[2].Query);
         Assert.Equal("full", repository.GetConfig().GetProperty("key"));
@@ -57,6 +58,7 @@ public class LabelSyncTest
                 await Task.Delay(Timeout.Infinite, token);
                 throw new InvalidOperationException();
             }
+
             requests.Add(request.RequestUri);
             var json = requests.Count switch
             {
