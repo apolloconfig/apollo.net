@@ -8,7 +8,7 @@
     <EnableNETAnalyzers>True</EnableNETAnalyzers>
     <EnforceCodeStyleInBuild>True</EnforceCodeStyleInBuild>
 
-    <ApolloVersion>2.10</ApolloVersion>
+    <ApolloVersion>3.0</ApolloVersion>
     <AssemblyVersion>$(ApolloVersion).0</AssemblyVersion>
     <DebugSymbols>True</DebugSymbols>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>

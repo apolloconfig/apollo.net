@@ -11,7 +11,7 @@
 
 $(PackageReleaseNotes)</Description>
     <RootNamespace>Microsoft.Extensions.Hosting</RootNamespace>
-    <TargetFrameworks>net471;net8.0</TargetFrameworks>
+    <TargetFrameworks>net471;net8.0;net11.0</TargetFrameworks>
     <Version>$(ApolloVersion).1</Version>
   </PropertyGroup>
 

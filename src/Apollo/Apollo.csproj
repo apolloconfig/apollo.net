@@ -11,7 +11,7 @@
 
 $(PackageReleaseNotes)</Description>
     <RootNamespace>Com.Ctrip.Framework.Apollo</RootNamespace>
-    <TargetFrameworks>net471;net8.0</TargetFrameworks>
+    <TargetFrameworks>net471;net8.0;net11.0</TargetFrameworks>
     <Version>$(ApolloVersion).0</Version>
     <PolySharpIncludeGeneratedTypes>System.Diagnostics.CodeAnalysis.NotNullAttribute,System.Diagnostics.CodeAnalysis.NotNullWhenAttribute,System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute,System.Runtime.CompilerServices.CallerArgumentExpressionAttribute</PolySharpIncludeGeneratedTypes>
   </PropertyGroup>
@@ -44,15 +44,21 @@ $(PackageReleaseNotes)</Description>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
 
-    <Reference Include="System.Web" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" />
-
-    <Compile Remove="Util\QueryUtils.cs" Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'" />
-
-    <PackageReference Include="Microsoft.Extensions.Primitives" Version="8.0.0" Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'" />
-    <PackageReference Include="System.Net.Http.Json" Version="8.0.0" />
-
     <Using Include="System.Net.Http.Json" />
     <Using Include="System.Text.Json" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
+    <Reference Include="System.Web" />
+
+    <PackageReference Include="System.Net.Http.Json" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'">
+    <Compile Remove="Util\QueryUtils.cs" />
+
+    <PackageReference Include="Microsoft.Extensions.Primitives" Version="$(_TargetFrameworkVersionWithoutV)" />
+    <PackageReference Include="System.Net.Http.Json" Version="$(_TargetFrameworkVersionWithoutV)" />
   </ItemGroup>
 
 </Project>
