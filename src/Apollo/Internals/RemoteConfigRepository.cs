@@ -109,6 +109,7 @@ internal class RemoteConfigRepository : AbstractConfigRepository
         var appId = _options.AppId;
         var cluster = _options.Cluster;
         var dataCenter = _options.DataCenter;
+        var label = _options.Label;
 
         var configServices = await _serviceLocator.GetConfigServices().ConfigureAwait(false);
 
@@ -128,7 +129,7 @@ internal class RemoteConfigRepository : AbstractConfigRepository
             foreach (var configService in randomConfigServices)
             {
                 url = AssembleQueryConfigUrl(configService.HomepageUrl, appId, cluster, Namespace, dataCenter,
-                    _remoteMessages, _configCache);
+                    label, _remoteMessages, _configCache);
 
                 Logger().Debug($"Loading config from {url}");
 
@@ -151,7 +152,7 @@ internal class RemoteConfigRepository : AbstractConfigRepository
                     {
                         Logger().Warn($"Invalid config response for {Namespace}, retrying with a full sync", ex);
                         var fullUrl = AssembleQueryConfigUrl(configService.HomepageUrl, appId, cluster, Namespace, dataCenter,
-                            _remoteMessages, null);
+                            label, _remoteMessages, null);
                         var fullResponse = await _httpUtil.DoGetAsync<ApolloConfig?>(fullUrl, cancellationToken).ConfigureAwait(false);
                         result = fullResponse.Body ?? throw new ApolloConfigException($"Config server returned an empty full sync response for {Namespace}");
                         ApplyConfiguration(result, null);
@@ -253,6 +254,7 @@ internal class RemoteConfigRepository : AbstractConfigRepository
         string cluster,
         string? namespaceName,
         string? dataCenter,
+        string? label,
         ApolloNotificationMessages? remoteMessages,
         ApolloConfig? previousConfig)
     {
@@ -271,12 +273,12 @@ internal class RemoteConfigRepository : AbstractConfigRepository
         if (!string.IsNullOrEmpty(dataCenter))
             query["dataCenter"] = dataCenter!;
 
+        if (!string.IsNullOrEmpty(label))
+            query["label"] = label!;
+
         var localIp = _options.LocalIp;
         if (!string.IsNullOrEmpty(localIp))
             query["ip"] = localIp;
-
-        if (_options is IApolloLabelOptions { Label: { Length: > 0 } label })
-            query["label"] = label;
 
         if (remoteMessages != null)
             query["messages"] = JsonUtil.Serialize(remoteMessages);

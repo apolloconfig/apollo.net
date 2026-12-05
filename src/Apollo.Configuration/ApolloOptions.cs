@@ -4,7 +4,7 @@ using Com.Ctrip.Framework.Apollo.Foundation;
 
 namespace Com.Ctrip.Framework.Apollo;
 
-public class ApolloOptions : IApolloOptions, IApolloLabelOptions, IDisposable
+public class ApolloOptions : IApolloOptions, IDisposable
 {
     private string? _cluster;
 

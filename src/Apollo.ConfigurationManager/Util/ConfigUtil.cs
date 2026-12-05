@@ -6,7 +6,7 @@ using System.Configuration;
 
 namespace Com.Ctrip.Framework.Apollo.Util;
 
-public class ConfigUtil : IApolloOptions, IApolloLabelOptions
+public class ConfigUtil : IApolloOptions
 {
     public static NameValueCollection? AppSettings { get; set; }
 

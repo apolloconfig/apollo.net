@@ -51,4 +51,9 @@ public interface IApolloOptions
     int StartupTimeout { get; }
 
     IReadOnlyCollection<string>? SpecialDelimiter { get; }
+#if NET
+    string? Label => default;
+#else
+    string? Label { get; }
+#endif
 }

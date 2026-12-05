@@ -26,7 +26,7 @@ public class LabelSyncTest
             .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
             .Returns((HttpRequestMessage request, CancellationToken token) => Respond(request, token));
         var options = new Mock<IApolloOptions>();
-        options.As<IApolloLabelOptions>().SetupGet(o => o.Label).Returns(label);
+        options.SetupGet(o => o.Label).Returns(label);
         options.SetupGet(o => o.AppId).Returns("app");
         options.SetupGet(o => o.Cluster).Returns("default");
         options.SetupGet(o => o.ConfigServer).Returns(["http://localhost:8080/"]);
@@ -86,7 +86,7 @@ public class LabelSyncTest
         async Task<string?> ReadValue(string? label)
         {
             var options = new Mock<IApolloOptions>();
-            options.As<IApolloLabelOptions>().SetupGet(o => o.Label).Returns(label);
+            options.SetupGet(o => o.Label).Returns(label);
             options.SetupGet(o => o.AppId).Returns(ApolloTestServer.AppId);
             options.SetupGet(o => o.Cluster).Returns("default");
             options.SetupGet(o => o.ConfigServer).Returns([server.ConfigServer]);
@@ -105,7 +105,7 @@ public class LabelSyncTest
         async Task<string?> ReadJsonMode(string? label)
         {
             var options = new Mock<IApolloOptions>();
-            options.As<IApolloLabelOptions>().SetupGet(o => o.Label).Returns(label);
+            options.SetupGet(o => o.Label).Returns(label);
             options.SetupGet(o => o.AppId).Returns(ApolloTestServer.AppId);
             options.SetupGet(o => o.Cluster).Returns("default");
             options.SetupGet(o => o.ConfigServer).Returns([server.ConfigServer]);

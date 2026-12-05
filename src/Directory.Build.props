@@ -13,12 +13,21 @@
     <DebugSymbols>True</DebugSymbols>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <GeneratePackageOnBuild Condition="'$(Configuration)' == 'Release'">True</GeneratePackageOnBuild>
+    <PackageOutputPath>$(SolutionDir)\src\.packages</PackageOutputPath>
     <IncludeSymbols>True</IncludeSymbols>
     <PackageIcon>icon.png</PackageIcon>
     <PackageTags>apollo configcenter configuration ctrip</PackageTags>
     <PackageIcon>icon.png</PackageIcon>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/apolloconfig/apollo.net/tree/main</RepositoryUrl>
+
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" Condition="Exists('README.md')" />
+    <None Include="$(SolutionDir)\README.md" Pack="true" PackagePath="\" Condition="!Exists('README.md')" />
+  </ItemGroup>
 
 </Project>

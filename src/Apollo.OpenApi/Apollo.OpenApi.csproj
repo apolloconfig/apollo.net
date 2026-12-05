@@ -5,16 +5,23 @@
     <PackageReleaseNotes>Apollo open api接口封装</PackageReleaseNotes>
     <Description>携程Apollo的OpenApi客户端，入口接口IOpenApiFactory</Description>
     <TargetFrameworks>net471;net8.0;net11.0</TargetFrameworks>
-    <Version>2.2.0</Version>
+    <Version>3.0.0</Version>
     <RootNamespace>Com.Ctrip.Framework.Apollo.OpenApi</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="../Apollo/Core/ConfigConsts.cs" />
     <Compile Include="../Apollo/Guard.cs" />
+  </ItemGroup>
 
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.0" />
     <PackageReference Include="System.Net.Http.Json" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'">
+    <PackageReference Include="Microsoft.Extensions.Http" Version="$(_TargetFrameworkVersionWithoutV)" />
+    <PackageReference Include="System.Net.Http.Json" Version="$(_TargetFrameworkVersionWithoutV)" />
   </ItemGroup>
 
 </Project>

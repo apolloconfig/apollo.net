@@ -17,4 +17,8 @@ internal class ApolloConfigurationSource(string? sectionKey, IConfigRepository c
 
         return new ApolloConfigurationProvider(SectionKey, ConfigRepository);
     }
+
+    public override string ToString() => string.IsNullOrEmpty(SectionKey)
+        ? $"apollo {ConfigRepository}"
+        : $"apollo {ConfigRepository}[{SectionKey}]";
 }
