@@ -1,5 +1,7 @@
 # 更新日志
 
+完整迁移说明见 [MIGRATION-3.0.md](MIGRATION-3.0.md)。
+
 ## 3.0.0（`main` → `dev`）
 
 ### 新功能
@@ -33,4 +35,8 @@
 
 - 使用 OpenAPI 依赖注入时无需再安装 `Com.Ctrip.Framework.Apollo.OpenApi.DependencyInjection`，请改用 `Com.Ctrip.Framework.Apollo.OpenApi`。
 - 同一台机器上运行不同灰度标签的实例时，应分别配置 `LocalCacheDir`，避免离线缓存互相覆盖。
+- 3.0 不再提供 `net40`、`net45`、`netstandard2.0` 和 `netstandard2.1` 目标；核心与 `Apollo.Configuration`、`Apollo.OpenApi`、`Apollo.ExtensionsHosting` 目标改为 `net471`、`net8.0` 和 `net11.0`，`Apollo.ConfigurationManager` 目标为 `net471`。
+- `Apollo.ConfigurationManager` 不再公开 `ApolloConfigurationManager` 或 `IConfig.GetProperty`。.NET Framework 项目应通过 `AppSettingsSectionBuilder`、`ConnectionStringsSectionBuilder` 配置 Web.config，并使用 `System.Configuration.ConfigurationManager` 读取配置。
+- 本项目不再提供原生 Apollo 配置变更通知接口；需要感知配置变化时，请使用 `IConfiguration` 提供的变更通知机制，例如 `ChangeToken.OnChange` 或 `IOptionsMonitor`。
+- OpenAPI 写操作对 consumer token 仍需提供操作人；Apollo 3.0 用户访问令牌可省略 `DataChangeCreatedBy`、`DataChangeLastModifiedBy`、删除操作人和 `ReleasedBy`，服务端会使用令牌身份。
 - 3.0 系列包含内部配置抽象与 OpenAPI 客户端重构；使用内部类型或旧扩展 API 的项目应重新编译并根据编译提示迁移。

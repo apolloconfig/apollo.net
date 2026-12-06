@@ -10,7 +10,9 @@ var factory = new OpenApiFactory(new OpenApiOptions
 });
 ```
 
-`Token` 接受现有 consumer token 或 Apollo 3.0 的 `apollo_pat_` 用户访问令牌；用户令牌自动以 Bearer 方式发送。用户令牌的范围、有效期和用户权限由服务端验证。
+`Token` 接受现有 consumer token 或 Apollo 3.0 的 `apollo_pat_` 用户访问令牌；用户令牌自动通过 Bearer 认证。
+
+3.0 目标框架为 `.NET Framework 4.7.1`、`.NET 8` 和 `.NET 11`，不再提供 `net40`、`net45`、`netstandard2.0` 和 `netstandard2.1` 目标。
 
 # 二、使用依赖注入
 
@@ -27,6 +29,8 @@ services.Configure<OpenApiOptions>(options => { }).AddApolloOpenApi();
 通过任一 OpenAPI 客户端的 `GetUserTokenCapabilities()` 可查询当前用户令牌的身份、作用域和可用操作；具体资源是否允许访问仍取决于作用域和用户权限。
 
 Apollo 3.0 提供批量配置项接口：`BatchCreateItems`、`BatchUpdateItems` 和 `BatchDeleteItems`；consumer token 需指定操作人，用户令牌可省略操作人并由服务端使用令牌身份。
+
+单项创建、更新、删除和发布接口同样支持 Apollo 3.0 用户令牌省略操作人。使用 consumer token 时，调用方仍需提供 `DataChangeCreatedBy`、`DataChangeLastModifiedBy`、删除操作人或 `ReleasedBy`。
 
 通过 `GetOrganizations()` 可获取 Portal 配置的组织列表。
 
