@@ -2,20 +2,14 @@
 
 namespace Com.Ctrip.Framework.Apollo;
 
-internal class ApolloConfigurationSource : IConfigurationSource
+[DebuggerDisplay("apollo {" + nameof(ConfigRepository) + "}[{" + nameof(SectionKey) + "}]")]
+internal class ApolloConfigurationSource(string? sectionKey, IConfigRepository configRepository) : IConfigurationSource
 {
-    private Task? _initializeTask;
+    public string? SectionKey { get; } = sectionKey;
 
-    public string? SectionKey { get; }
+    public IConfigRepository ConfigRepository { get; } = configRepository;
 
-    public IConfigRepository ConfigRepository { get; }
-
-    public ApolloConfigurationSource(string? sectionKey, IConfigRepository configRepository)
-    {
-        SectionKey = sectionKey;
-        ConfigRepository = configRepository;
-        _initializeTask = configRepository.Initialize();
-    }
+    private Task? _initializeTask = configRepository.Initialize();
 
     public IConfigurationProvider Build(IConfigurationBuilder builder)
     {

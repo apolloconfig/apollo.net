@@ -2,24 +2,21 @@
 using Com.Ctrip.Framework.Apollo.OpenApi;
 using Com.Ctrip.Framework.Apollo.OpenApi.Model;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Apollo.OpenApi.Tests;
 
-public class AppClusterTest : BaseTest
+public class AppClusterTest(ITestOutputHelper output, ApolloFixture fixture) : BaseTest(output, fixture)
 {
-    public AppClusterTest(ITestOutputHelper output) : base(output) { }
-
     [Fact]
     public async Task GetEnvClusterInfo()
     {
-        var result = await CreateAppClusterClient().GetEnvClusterInfo();
+        var result = await CreateAppClusterClient().GetEnvClusterInfo(TestContext.Current.CancellationToken);
 
         Dump(result);
 
         Assert.NotNull(result);
 
-        var @default = result.FirstOrDefault(ec => ec.Env == "DEV");
+        var @default = result.FirstOrDefault(ec => ec is { Env: "LOCAL" });
 
         Assert.NotNull(@default);
 
@@ -31,19 +28,19 @@ public class AppClusterTest : BaseTest
     [Fact]
     public async Task GetCluster()
     {
-        var result = await CreateAppClusterClient().GetCluster("DEV");
+        var result = await CreateAppClusterClient().GetCluster("LOCAL", cancellationToken: TestContext.Current.CancellationToken);
 
         Dump(result);
 
         Assert.NotNull(result);
 
-        Assert.Equal("apollo.net", result!.AppId);
+        Assert.Equal(AppIds[0], result!.AppId);
     }
 
     [Fact]
     public async Task GetAppInfo()
     {
-        var result = await CreateAppClusterClient().GetAppInfo();
+        var result = await CreateAppClusterClient().GetAppInfo(TestContext.Current.CancellationToken);
 
         Dump(result);
 
@@ -55,26 +52,26 @@ public class AppClusterTest : BaseTest
     [Fact]
     public async Task GetAppsInfo()
     {
-        var result = await CreateAppClusterClient().GetAppsInfo();
+        var result = await CreateAppClusterClient().GetAppsInfo(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
-        Assert.NotEmpty(result); result = await CreateAppClusterClient().GetAppsInfo(AppIds);
+        Assert.NotEmpty(result); result = await CreateAppClusterClient().GetAppsInfo(AppIds, TestContext.Current.CancellationToken);
 
         Dump(result);
 
         Assert.NotNull(result);
-        Assert.Equal(2, result!.Count);
+        Assert.Single(result!);
     }
 
     [Fact]
     public async Task GetNamespaces()
     {
-        var result = await CreateAppClusterClient().GetNamespaces(Env);
+        var result = await CreateAppClusterClient().GetNamespaces(Env, cancellationToken: TestContext.Current.CancellationToken);
 
         Dump(result);
 
         Assert.NotNull(result);
-        Assert.Contains(result, ns => ns.NamespaceName == ConfigConsts.NamespaceApplication);
-        Assert.NotEmpty(result.FirstOrDefault(ns => ns.NamespaceName == ConfigConsts.NamespaceApplication)?.Items ?? Array.Empty<Item>());
+        Assert.Contains(result, ns => ns is { NamespaceName: ConfigConsts.NamespaceApplication });
+        Assert.NotEmpty(result.FirstOrDefault(ns => ns is { NamespaceName: ConfigConsts.NamespaceApplication })?.Items ?? []);
     }
 }

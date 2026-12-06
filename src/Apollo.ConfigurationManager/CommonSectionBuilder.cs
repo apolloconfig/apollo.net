@@ -1,9 +1,10 @@
-﻿using System.Configuration;
+﻿using Com.Ctrip.Framework.Apollo.Internals;
+using System.Configuration;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.ExceptionServices;
-using static Com.Ctrip.Framework.Apollo.ConfigExtensions;
+using static Com.Ctrip.Framework.Apollo.Internals.ConfigExtensions;
 
 namespace Com.Ctrip.Framework.Apollo;
 
@@ -16,19 +17,16 @@ public class CommonSectionBuilder : ApolloConfigurationBuilder
 
     static CommonSectionBuilder()
     {
-        var set = typeof(ConfigurationElement).GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .First(p =>
-            {
-                var ip = p.GetIndexParameters();
-
-                return ip.Length == 1 && ip[0].ParameterType == typeof(ConfigurationProperty);
-            })
+        var set = typeof(ConfigurationElement)
+            .GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .First(static p => p.SetMethod != null && p.GetIndexParameters() is [var ip] &&
+                ip.ParameterType == typeof(ConfigurationProperty))
             .SetMethod;
 
         var convertFromString = typeof(ConfigurationProperty).GetMethod("ConvertFromString", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
         var createNewElement = typeof(ConfigurationElementCollection).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .First(m => m.Name == nameof(CreateNewElement) && m.GetParameters().Length == 0);
+            .First(m => m.Name == nameof(CreateNewElement) && m.GetParameters() is { Length: 0 });
 
         var param0 = Expression.Parameter(typeof(ConfigurationElementCollection));
         var param1 = Expression.Parameter(typeof(ConfigurationElement));
@@ -47,16 +45,16 @@ public class CommonSectionBuilder : ApolloConfigurationBuilder
 
     public override void Initialize(string name, NameValueCollection config)
     {
-        base.Initialize(name, config);
+        base.Initialize(name, config.ThrowIfNull());
 
         _keyPrefix = config["keyPrefix"]?.TrimEnd(':');
     }
 
     public override ConfigurationSection ProcessConfigurationSection(ConfigurationSection configSection)
     {
-        Bind(configSection, GetConfig(), string.IsNullOrWhiteSpace(_keyPrefix ??= configSection.SectionInformation.SectionName)
-            ? new("", "")
-            : new ConfigKey(_keyPrefix!.Substring(_keyPrefix!.LastIndexOf(':') + 1), _keyPrefix));
+        Bind(configSection.ThrowIfNull(), GetConfig(), string.IsNullOrWhiteSpace(_keyPrefix ??= configSection.SectionInformation.SectionName)
+            ? new(string.Empty, string.Empty)
+            : new ConfigKey(_keyPrefix![(_keyPrefix!.LastIndexOf(':') + 1)..], _keyPrefix));
 
         return configSection;
     }
@@ -79,7 +77,6 @@ public class CommonSectionBuilder : ApolloConfigurationBuilder
                 if (element == null) property.SetValue(configElement, element = Activator.CreateInstance(property.PropertyType));
 
                 if (element is ConfigurationElementCollection cec)
-                {
                     foreach (var child in config.GetChildren(key))
                     {
                         var ele = CreateNewElement(cec);
@@ -88,7 +85,6 @@ public class CommonSectionBuilder : ApolloConfigurationBuilder
 
                         Add(cec, ele);
                     }
-                }
                 else if (element is ConfigurationElement ce) Bind(ce, config, new(cpa.Name, key));
             }
             else
@@ -118,14 +114,9 @@ public class CommonSectionBuilder : ApolloConfigurationBuilder
                         ex = ExceptionDispatchInfo.Capture(e);
                     }
 
-                if (ex == null)
-                {
-                    if (config.TryGetProperty(key, out var value))
-                        SetValue(configElement, cp, value);
-                }
-                else if (config.TryGetProperty(key, out var value))
-                    SetValue(configElement, cp, value);
-                else ex.Throw();
+                if (config.TryGetProperty(key, out var value2))
+                    SetValue(configElement, cp, value2);
+                else ex?.Throw();
             }
         }
     }
@@ -138,32 +129,31 @@ public class CommonSectionBuilder : ApolloConfigurationBuilder
         MethodInfo GetMethod(string method, params Type[] parameterTypes)
         {
             var ms = methods.Where(m => m.Name == method).ToArray();
-            if (parameterTypes.Length < 1) return ms.FirstOrDefault(m => m.GetParameters().Length == 0) ?? ms.First();
-
-            return ms.First(m =>
+            return parameterTypes.Length < 1
+                ? Array.Find(ms, m => m.GetParameters() is { Length: 0 }) ?? ms[0]
+                : ms.First(m =>
             {
                 var p = m.GetParameters();
 
-                if (p.Length != parameterTypes.Length) return false;
-
-                return !p.Where((t, index) => t.ParameterType != parameterTypes[index]).Any();
+                return p.Length == parameterTypes.Length &&
+                    !p.Where((t, index) => t.ParameterType != parameterTypes[index]).Any();
             });
         }
 
         var method = new DynamicMethod("Add", typeof(void),
-            new[] { typeof(ConfigurationElementCollection), typeof(ConfigurationElement) },
+            [typeof(ConfigurationElementCollection), typeof(ConfigurationElement)],
             typeof(CommonSectionBuilder).Module, true);
 
         var il = method.GetILGenerator();
 
-        //BaseRemove(GetElementKey(element));
+        // BaseRemove(GetElementKey(element));
         il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Ldarg_1);
         il.Emit(OpCodes.Callvirt, GetMethod("GetElementKey"));
         il.Emit(OpCodes.Call, GetMethod("BaseRemove", typeof(object)));
 
-        //BaseAdd(element);
+        // BaseAdd(element);
         il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Ldarg_1);
         il.Emit(OpCodes.Callvirt, GetMethod("BaseAdd", typeof(ConfigurationElement)));

@@ -2,18 +2,17 @@
 
 internal static class ExceptionUtil
 {
-    public static string GetDetailMessage(this Exception? ex)
+    public static FormattableString GetDetailMessage(this Exception? ex)
     {
-        if (ex == null || string.IsNullOrEmpty(ex.Message))
-        {
-            return string.Empty;
-        }
+        if (ex == null || string.IsNullOrEmpty(ex.Message)) return $"";
+
         var builder = new StringBuilder(ex.Message);
         ICollection<Exception> causes = new LinkedList<Exception>();
 
         var counter = 0;
         var current = ex;
-        //retrieve up to 10 causes
+
+        // retrieve up to 10 causes
         while (current.InnerException != null && counter < 10)
         {
             var next = current.InnerException;
@@ -29,11 +28,12 @@ internal static class ExceptionUtil
                 counter--;
                 continue;
             }
+
             builder.Append(" [Cause: ").Append(cause.Message);
         }
 
-        builder.Append(new string(']', counter));
+        builder.Append(']', counter);
 
-        return builder.ToString();
+        return $"{builder}";
     }
 }

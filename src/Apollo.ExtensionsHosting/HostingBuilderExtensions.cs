@@ -1,11 +1,12 @@
 ﻿using Com.Ctrip.Framework.Apollo;
 using Microsoft.Extensions.Configuration;
 
-#if NETCOREAPP
+#if Web
 using IHostBuilder = Microsoft.AspNetCore.Hosting.IWebHostBuilder;
 
 namespace Microsoft.AspNetCore.Hosting;
 
+#pragma warning disable SA1649
 public static class WebHostingBuilderExtensions
 #else
 namespace Microsoft.Extensions.Hosting;
@@ -13,32 +14,29 @@ namespace Microsoft.Extensions.Hosting;
 public static class HostingBuilderExtensions
 #endif
 {
-    /// <param name="hostBuilder"></param>
-    /// <param name="fromAppConfiguration">apollo配置源，false：环境变量、命令行之类；true：appsettings.json之类</param>
-    /// <param name="key">apollo配置前缀</param>
-    public static IHostBuilder AddApollo(this IHostBuilder hostBuilder, bool fromAppConfiguration = true,
-        string key = "apollo") =>
-        fromAppConfiguration
-            ? hostBuilder.ConfigureAppConfiguration((_, builder) => builder.AddApollo(builder.Build().GetSection(key)))
-            : hostBuilder.ConfigureAppConfiguration((context, builder) =>
-                builder.AddApollo(context.Configuration.GetSection(key)));
-
-    public static IHostBuilder AddApollo(this IHostBuilder hostBuilder, string appId, string metaServer)
+    extension(IHostBuilder hostBuilder)
     {
-        if (appId == null) throw new ArgumentNullException(nameof(appId));
-        if (metaServer == null) throw new ArgumentNullException(nameof(metaServer));
+        /// <param name="fromAppConfiguration">apollo config source. false: environment variables, commandline and so on, true：appsettings.json and so on</param>
+        /// <param name="key">apollo config prefix</param>
+        public IHostBuilder AddApollo(bool fromAppConfiguration = true, string key = "apollo") =>
+            fromAppConfiguration
+                ? hostBuilder.ConfigureAppConfiguration((_, builder) =>
+                    builder.AddApollo(builder.Build().GetSection(key)))
+                : hostBuilder.ConfigureAppConfiguration((context, builder) =>
+                    builder.AddApollo(context.Configuration.GetSection(key)));
 
-        return hostBuilder.ConfigureAppConfiguration((_, builder) => builder.AddApollo(appId, metaServer));
-    }
+        public IHostBuilder AddApollo(string appId, string metaServer) =>
+            hostBuilder.ConfigureAppConfiguration((_, builder) => builder.AddApollo(appId, metaServer));
 
-    public static IHostBuilder AddApollo(this IHostBuilder hostBuilder, Action<ApolloOptions> configure)
-    {
-        if (configure == null) throw new ArgumentNullException(nameof(configure));
+        public IHostBuilder AddApollo(Action<ApolloOptions> configure)
+        {
+            var options = new ApolloOptions();
 
-        var options = new ApolloOptions();
+            ArgumentNullException.ThrowIfNull(configure);
 
-        configure(options);
+            configure(options);
 
-        return hostBuilder.ConfigureAppConfiguration((_, builder) => builder.AddApollo(options));
+            return hostBuilder.ConfigureAppConfiguration((_, builder) => builder.AddApollo(options));
+        }
     }
 }

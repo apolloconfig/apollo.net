@@ -4,8 +4,7 @@
 
 ## 1.1 环境要求
 
-* NETFramework 4.0+（4.7.1+支持[ConfigurationBuilder](https://docs.microsoft.com/zh-cn/dotnet/api/system.configuration.configurationbuilder)）
-* [NETStandard 2.0](https://github.com/dotnet/standard/blob/master/docs/versions/netstandard2.0.md#platform-support)
+3.0 仅面向 `.NET Framework 4.7.1`。旧版 `net40`、`net45`、`netstandard2.0` 和 `netstandard2.1` 不再提供；.NET 8 或 .NET 11 项目请使用 `Com.Ctrip.Framework.Apollo.Configuration`。
 
 ## 1.2 必选设置
 Apollo客户端依赖于`AppId`，`Environment`等环境信息来工作，所以请确保阅读下面的说明并且做正确的配置：
@@ -91,6 +90,10 @@ Apollo客户端会把从服务端获取到的配置在本地文件系统缓存�
 
 ### 1.2.5 可选设置
 
+**Label**（灰度标签）
+
+在 appSettings 或环境变量中设置 `Apollo:Label` 参与 Apollo 标签灰度规则匹配；不设置时不发送标签。不同标签的实例如果共用同一台机器，应配置不同的 `Apollo:LocalCacheDir`，避免离线时读取彼此的本地缓存。
+
 **Cluster**（集群）
 
 Apollo支持配置按照集群划分，也就是说对于一个appId和一个环境，对不同的集群可以有不同的配置。
@@ -137,64 +140,41 @@ Apollo支持配置按照集群划分，也就是说对于一个appId和一个环
 
 # 三、客户端用法
 
-## 3.1 获取默认namespace的配置（application）
+## 3.1 通过 ConfigurationManager 读取配置
 
 ```c#
-IConfig config = await ApolloConfigurationManager.GetAppConfig(); //config instance is singleton for each namespace and is never null
-string someKey = "someKeyFromDefaultNamespace";
-string someDefaultValue = "someDefaultValueForTheKey";
-string value = config.GetProperty(someKey, someDefaultValue);
+string key = "someKeyFromDefaultNamespace";
+string value = ConfigurationManager.AppSettings[key] ?? "defaultValue";
 ```
 
-通过上述的**config.GetProperty**可以获取到someKey对应的实时最新的配置值。
+`ApolloConfigurationManager` 是内部实现，不再作为公共 API。请按照第四节将 `AppSettingsSectionBuilder` 添加到 Web.config，然后使用标准 `ConfigurationManager` API 读取配置。
 
 另外，配置值从内存中获取，所以不需要应用自己做缓存。
 
-## 3.2 监听配置变化事件
+本项目不再提供原生 Apollo 配置变更通知接口。.NET Framework 项目需要读取最新配置时，请使用 `System.Configuration.ConfigurationManager`；如果需要配置变更通知机制，请迁移到 `Com.Ctrip.Framework.Apollo.Configuration` 并使用 `IConfiguration`、`ChangeToken.OnChange` 或 `IOptionsMonitor`。
 
-监听配置变化事件只在应用真的关心配置变化，需要在配置变化时得到通知时使用，比如：数据库连接串变化后需要重建连接等。
+## 3.2 读取连接字符串
 
-如果只是希望每次都取到最新的配置的话，只需要按照上面的例子，调用**config.GetProperty**即可。
+按照第四节配置 `ConnectionStringsSectionBuilder` 后，可使用标准 API 读取：
 
 ```c#
-IConfig config = await ApolloConfigurationManager.GetAppConfig(); //config instance is singleton for each namespace and is never null
-config.ConfigChanged += new ConfigChangeEvent(OnChanged);
-private void OnChanged(object sender, ConfigChangeEventArgs changeEvent)
-{
-	Console.WriteLine("Changes for namespace {0}", changeEvent.Namespace);
-	foreach (string key in changeEvent.ChangedKeys)
-	{
-		ConfigChange change = changeEvent.GetChange(key);
-		Console.WriteLine("Change - key: {0}, oldValue: {1}, newValue: {2}, changeType: {3}", change.PropertyName, change.OldValue, change.NewValue, change.ChangeType);
-	}
-}
+var connection = ConfigurationManager.ConnectionStrings["connectionName"];
 ```
 
 ## 3.3 获取公共Namespace的配置
 
-```c#
-string somePublicNamespace = "CAT";
-IConfig config = await ApolloConfigurationManager.GetConfig(somePublicNamespace); //config instance is singleton for each namespace and is never null
-string someKey = "someKeyFromPublicNamespace";
-string someDefaultValue = "someDefaultValueForTheKey";
-string value = config.GetProperty(someKey, someDefaultValue);
-```
+在 `AppSettingsSectionBuilder` 的 `namespace` 属性中配置公共 Namespace，例如 `CAT;application`。多个 Namespace 从左到右优先级递增，读取方式与普通配置相同：
 
-## 3.4 获取多个Namespace的合并结果
-
-```c#
-string somePublicNamespace = "CAT";
-IConfig config = await ApolloConfigurationManager.GetConfig(new [] { somePublicNamespace， ConfigConsts.NamespaceApplication }); //config instance is singleton for each namespace and is never null
-string someKey = "someKeyFromPublicNamespace";
-string someDefaultValue = "someDefaultValueForTheKey";
-string value = config.GetProperty(someKey, someDefaultValue);
+```xml
+<add name="ApolloConfigBuilder"
+     type="Com.Ctrip.Framework.Apollo.AppSettingsSectionBuilder, Com.Ctrip.Framework.Apollo.ConfigurationManager"
+     namespace="CAT;application" />
 ```
 
 ## 3.4 Demo
 
 apollo.net项目中有多个样例客户端的项目：
-* [Apollo.AspNet.Demo](https://github.com/apolloconfig/apollo.net/tree/main/src/Apollo.AspNet.Demo)（通过Web.config配置）
-* [Apollo.ConfigurationManager.Demo](https://github.com/apolloconfig/apollo.net/tree/main/src/Apollo.ConfigurationManager.Demo)（通过环境变量配置）
+* [Apollo.AspNet.Demo](https://github.com/apolloconfig/apollo.net/tree/main/demo/Apollo.AspNet.Demo)（通过Web.config配置）
 
 # 四、NETFramework 4.7.1+ ConfigurationBuilder支持
 
@@ -203,9 +183,15 @@ apollo.net项目中有多个样例客户端的项目：
 <configuration>
     <configBuilders>
         <builders>
-            <add name="ApolloConfigBuilder1" type="Com.Ctrip.Framework.Apollo.AppSettingsSectionBuilder, Com.Ctrip.Framework.Apollo.ConfigurationManager" namespace="TEST1.test;application" keyPrefix="可选值" />
+            <add name="ApolloConfigBuilder1"
+                 type="Com.Ctrip.Framework.Apollo.AppSettingsSectionBuilder, Com.Ctrip.Framework.Apollo.ConfigurationManager"
+                 namespace="TEST1.test;application"
+                 keyPrefix="可选值" />
         </builders>
     </configBuilders>
+    <appSettings configBuilders="ApolloConfigBuilder1">
+        <add key="Apollo:AppId" value="SampleApp" />
+    </appSettings>
 </configuration>
 ```
 * namespace为可选值，该值对应apollo中的namespace。支持多个值，以`,`或`;`分割，优先级从低到高
@@ -219,6 +205,7 @@ apollo.net项目中有多个样例客户端的项目：
             <add name="ConnectionStringsSectionBuilder1" type="Com.Ctrip.Framework.Apollo.ConnectionStringsSectionBuilder, Com.Ctrip.Framework.Apollo.ConfigurationManager" namespace="TEST1.test" keyPrefix="可选值" defaultProviderName="MySql.Data.MySqlClient" />
         </builders>
     </configBuilders>
+    <connectionStrings configBuilders="ConnectionStringsSectionBuilder1" />
 </configuration>
 ```
 * namespace为可选值，该值对应apollo中的namespace。支持多个值，以`,`或`;`分割，优先级从低到高
@@ -300,7 +287,7 @@ ConfigUtil.UseHttpMessageHandler(new HttpClientHandler
 1. 运行时必须是.NET Framework 4.7.1+
 2. 在项目文件的PropertyGroup节点里添加<UseApolloConfigurationBuilder>true</UseApolloConfigurationBuilder>
 
-> 在4.0版本中使用此功能时不建议使用ApolloConfigurationManager（可能存在运行时错误）。
+> 3.0 仅支持通过 .NET Framework 的 `ConfigurationManager` 和本包提供的 ConfigurationBuilder 使用此功能。
 
 ## 5.6 如何允许类似Sping的[PlaceHolder功能](https://github.com/pengweiqhca/Microsoft.Extensions.Configuration.Placeholder)
 

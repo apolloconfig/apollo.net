@@ -1,12 +1,22 @@
-﻿using Com.Ctrip.Framework.Apollo.ConfigAdapter;
+﻿using Apollo.TestServer;
+using Com.Ctrip.Framework.Apollo.ConfigAdapter;
+
+await using var server = new ApolloTestServer();
+await server.StartAsync();
+Console.WriteLine($"Apollo Config: {server.ConfigServer}  Portal: {server.PortalUrl}");
 
 YamlConfigAdapter.Register();
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Host.AddApollo(false);
+builder.Host.AddApollo(options =>
+{
+    options.AppId = ApolloTestServer.AppId;
+    options.ConfigServer = [server.ConfigServer];
+    options.Namespaces = ["application"];
+});
 
-var app = builder.Build();
+await using var app = builder.Build();
 
 app.UseDeveloperExceptionPage();
 
@@ -22,9 +32,9 @@ app.Run(context =>
 
     context.Response.StatusCode = 200;
 
-    context.Response.Headers["Content-Type"] = "text/html; charset=utf-8";
+    context.Response.Headers.ContentType = "text/html; charset=utf-8";
 
     return context.Response.WriteAsync(value);
 });
 
-app.Run();
+await app.RunAsync();

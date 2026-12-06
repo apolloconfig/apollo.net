@@ -1,102 +1,114 @@
-﻿using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using Newtonsoft.Json.Serialization;
-using System.Net.Http.Formatting;
+﻿using System.Globalization;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Com.Ctrip.Framework.Apollo.OpenApi;
 
 internal static class OpenApiClientExtensions
 {
-    private static readonly MediaTypeFormatter Json = new JsonMediaTypeFormatter
+    private static readonly JsonSerializerOptions Options = CreateOptions();
+
+    private static JsonSerializerOptions CreateOptions()
     {
-        SerializerSettings = new()
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        options.Converters.Add(new ApolloDateTimeConverter());
+        return options;
+    }
+
+    private sealed class ApolloDateTimeConverter : JsonConverter<DateTime>
+    {
+        public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
-            ContractResolver = new CamelCasePropertyNamesContractResolver()
+            var value = reader.GetString();
+            return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date)
+                ? date
+                : throw new JsonException($"Invalid Apollo date: {value}");
         }
-    };
 
-    public static async Task<TResponse?> Get<TResponse>(this IOpenApiClient client, string url, CancellationToken cancellationToken) where TResponse : class
-    {
-        if (url == null) throw new ArgumentNullException(nameof(url));
-
-        using var httpClient = client.CreateHttpClient();
-        using var response = await httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
-
-        if (response.StatusCode == HttpStatusCode.NotFound) return null;
-
-        await AssertResponse(response).ConfigureAwait(false);
-#if NET40
-        return await response.Content.ReadAsAsync<TResponse>().ConfigureAwait(false);
-#else
-        return await response.Content.ReadAsAsync<TResponse>(cancellationToken).ConfigureAwait(false);
-#endif
+        public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value);
     }
 
-    public static async Task<bool> Delete(this IOpenApiClient client, string url, CancellationToken cancellationToken)
+    extension(IOpenApiClient client)
     {
-        if (url == null) throw new ArgumentNullException(nameof(url));
-
-        using var httpClient = client.CreateHttpClient();
-        using var response = await httpClient.DeleteAsync(url, cancellationToken).ConfigureAwait(false);
-
-        if (response.StatusCode == HttpStatusCode.NotFound) return false;
-
-        await AssertResponse(response).ConfigureAwait(false);
-
-        return true;
-    }
-
-    public static async Task<TResponse> Post<TResponse>(this IOpenApiClient client, string url, object data, CancellationToken cancellationToken)
-    {
-        if (url == null) throw new ArgumentNullException(nameof(url));
-
-        using var httpClient = client.CreateHttpClient();
-        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        public async Task<TResponse?> Get<TResponse>(string url, CancellationToken cancellationToken) where TResponse : class
         {
-            Content = new ObjectContent<object>(data, Json)
-        };
-        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var httpClient = client.CreateHttpClient();
+            using var response = await httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
 
-        await AssertResponse(response).ConfigureAwait(false);
-#if NET40
-        return await response.Content.ReadAsAsync<TResponse>().ConfigureAwait(false);
-#else
-        return await response.Content.ReadAsAsync<TResponse>(cancellationToken).ConfigureAwait(false);
-#endif
-    }
+            if (response.StatusCode == HttpStatusCode.NotFound) return null;
 
-    public static async Task<bool> Put(this IOpenApiClient client, string url, CancellationToken cancellationToken)
-    {
-        if (url == null) throw new ArgumentNullException(nameof(url));
+            await AssertResponse(response).ConfigureAwait(false);
 
-        using var httpClient = client.CreateHttpClient();
-        using var request = new HttpRequestMessage(HttpMethod.Put, url);
-        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            return await response.Content.ReadFromJsonAsync<TResponse>(Options, cancellationToken).ConfigureAwait(false);
+        }
 
-        if (response.StatusCode == HttpStatusCode.NotFound) return false;
-
-        await AssertResponse(response).ConfigureAwait(false);
-
-        return true;
-    }
-
-    public static async Task<TResponse> Put<TResponse>(this IOpenApiClient client, string url, object data, CancellationToken cancellationToken)
-    {
-        if (url == null) throw new ArgumentNullException(nameof(url));
-
-        using var httpClient = client.CreateHttpClient();
-        using var request = new HttpRequestMessage(HttpMethod.Put, url)
+        public async Task<bool> Delete(string url, CancellationToken cancellationToken)
         {
-            Content = new ObjectContent<object>(data, Json)
-        };
-        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var httpClient = client.CreateHttpClient();
+            using var response = await httpClient.DeleteAsync(url, cancellationToken).ConfigureAwait(false);
 
-        await AssertResponse(response).ConfigureAwait(false);
-#if NET40
-        return await response.Content.ReadAsAsync<TResponse>().ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.NotFound) return false;
+
+            await AssertResponse(response).ConfigureAwait(false);
+
+            return true;
+        }
+
+        public async Task<TResponse?> Post<TResponse>(string url, object data, CancellationToken cancellationToken)
+        {
+            using var httpClient = client.CreateHttpClient();
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = JsonContent.Create(data, options: Options)
+            };
+            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+
+            await AssertResponse(response).ConfigureAwait(false);
+
+            return await response.Content.ReadFromJsonAsync<TResponse>(Options, cancellationToken).ConfigureAwait(false);
+        }
+
+        public async Task Send(string url, HttpMethod method, object data, CancellationToken cancellationToken)
+        {
+            using var httpClient = client.CreateHttpClient();
+            using var request = new HttpRequestMessage(method, url) { Content = JsonContent.Create(data, options: Options) };
+            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            await AssertResponse(response).ConfigureAwait(false);
+        }
+
+        public async Task<bool> Put(string url, CancellationToken cancellationToken)
+        {
+            using var httpClient = client.CreateHttpClient();
+            using var request = new HttpRequestMessage(HttpMethod.Put, url);
+            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+
+            if (response.StatusCode == HttpStatusCode.NotFound) return false;
+
+            await AssertResponse(response).ConfigureAwait(false);
+
+            return true;
+        }
+
+        public async Task<TResponse?> Put<TResponse>(string url, object data, CancellationToken cancellationToken)
+        {
+            using var httpClient = client.CreateHttpClient();
+            using var request = new HttpRequestMessage(HttpMethod.Put, url)
+            {
+                Content = JsonContent.Create(data, options: Options)
+            };
+            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+
+            await AssertResponse(response).ConfigureAwait(false);
+
+#if NET8_0_OR_GREATER
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 #else
-        return await response.Content.ReadAsAsync<TResponse>(cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 #endif
+            return string.IsNullOrWhiteSpace(body) ? default : JsonSerializer.Deserialize<TResponse>(body, Options);
+        }
     }
 
     private static async Task AssertResponse(HttpResponseMessage response)
@@ -108,12 +120,11 @@ internal static class OpenApiClientExtensions
         Exception ex;
         try
         {
-            var json = JsonConvert.DeserializeObject<JToken>(body);
+            var msg = JsonSerializer.Deserialize<ExceptionMessage>(body, Options);
 
-            var exception = json.Value<string>("exception");
-            var message = json.Value<string>("message");
-
-            ex = new ApolloOpenApiException(response.StatusCode, string.IsNullOrEmpty(response.ReasonPhrase) ? exception : response.ReasonPhrase, message);
+            ex = msg == null
+                ? new(response.StatusCode, response.ReasonPhrase, body)
+                : new ApolloOpenApiException(response.StatusCode, string.IsNullOrEmpty(response.ReasonPhrase) ? msg.Exception : response.ReasonPhrase, msg.Message);
         }
         catch (Exception e)
         {
@@ -122,4 +133,6 @@ internal static class OpenApiClientExtensions
 
         throw ex;
     }
+
+    private sealed record ExceptionMessage(string Message, string Exception);
 }

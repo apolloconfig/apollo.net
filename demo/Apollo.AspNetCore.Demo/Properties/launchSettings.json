@@ -8,18 +8,16 @@
     }
   },
   "profiles": {
+    "Apollo.AspNetCore.Demo": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    },
     "IIS Express": {
       "commandName": "IISExpress",
       "environmentVariables": {
-        "DOTNET_Apollo:MetaServer": "http://81.68.181.139:8080/",
-        "DOTNET_Apollo:Secret": "78cea9ce373b4728bf5695c3cee8748a",
-        "DOTNET_ENVIRONMENT": "Development",
-        "DOTNET_Apollo:AppId": "apollo.net",
-        "DOTNET_Apollo:Namespaces:4": "application",
-        "DOTNET_Apollo:Namespaces:3": "application.yaml",
-        "DOTNET_Apollo:Namespaces:2": "application.yml",
-        "DOTNET_Apollo:Namespaces:1": "application.json",
-        "DOTNET_Apollo:Namespaces:0": "application.xml"
+        "DOTNET_ENVIRONMENT": "Development"
       }
     }
   }

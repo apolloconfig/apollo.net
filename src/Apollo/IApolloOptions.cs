@@ -1,11 +1,12 @@
 ﻿using Com.Ctrip.Framework.Apollo.Enums;
-using System.Collections.ObjectModel;
+using System.Net.Http;
 
 namespace Com.Ctrip.Framework.Apollo;
 
-public interface IApolloOptions : IDisposable
+public interface IApolloOptions
 {
     string AppId { get; }
+
     /// <summary>
     /// Get the data center info for the current application.
     /// </summary>
@@ -23,21 +24,17 @@ public interface IApolloOptions : IDisposable
     /// </summary>
     /// <returns> the env </returns>
     Env Env { get; }
-#if NET40
-    ReadOnlyCollection<string>? PreferSubnet { get; }
-#else
+
     IReadOnlyCollection<string>? PreferSubnet { get; }
-#endif
+
     string LocalIp { get; }
 
     string? MetaServer { get; }
 
     string? Secret { get; }
-#if NET40
-    ReadOnlyCollection<string>? ConfigServer { get; }
-#else
+
     IReadOnlyCollection<string>? ConfigServer { get; }
-#endif
+
     /// <summary>Load config timeout. ms</summary>
     int Timeout { get; }
 
@@ -52,13 +49,10 @@ public interface IApolloOptions : IDisposable
 
     /// <summary>ms, default value is 30000. If the config fails to be obtained at startup and there is no local cache, wait until successful or timeout.</summary>
     int StartupTimeout { get; }
-#if NET40
-    ReadOnlyCollection<string>? SpecialDelimiter { get; }
-#else
+
     IReadOnlyCollection<string>? SpecialDelimiter { get; }
-#endif
-#if NETSTANDARD2_1_OR_GREATER
-    string? Label => string.Empty;
+#if NET
+    string? Label => default;
 #else
     string? Label { get; }
 #endif

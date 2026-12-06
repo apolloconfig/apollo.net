@@ -1,34 +1,10 @@
 ﻿namespace Com.Ctrip.Framework.Apollo.Core.Schedule;
 
-internal class ExponentialSchedulePolicy : ISchedulePolicy
+internal class ExponentialSchedulePolicy(int delayTimeLowerBound, int delayTimeUpperBound) : ISchedulePolicy
 {
-    private readonly int _delayTimeLowerBound;
-    private readonly int _delayTimeUpperBound;
     private int _lastDelayTime;
 
-    public ExponentialSchedulePolicy(int delayTimeLowerBound, int delayTimeUpperBound)
-    {
-        _delayTimeLowerBound = delayTimeLowerBound;
-        _delayTimeUpperBound = delayTimeUpperBound;
-    }
-
-    public int Fail()
-    {
-        var delayTime = _lastDelayTime;
-
-        if (delayTime == 0)
-        {
-            delayTime = _delayTimeLowerBound;
-        }
-        else
-        {
-            delayTime = Math.Min(_lastDelayTime << 1, _delayTimeUpperBound);
-        }
-
-        _lastDelayTime = delayTime;
-
-        return delayTime;
-    }
+    public int Fail() => _lastDelayTime = _lastDelayTime == 0 ? delayTimeLowerBound : Math.Min(_lastDelayTime << 1, delayTimeUpperBound);
 
     public void Success() => _lastDelayTime = 0;
 }

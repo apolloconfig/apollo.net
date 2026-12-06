@@ -4,7 +4,7 @@
 
 ## 1.1 环境要求
 
-* [NETStandard 2.0](https://github.com/dotnet/standard/blob/master/docs/versions/netstandard2.0.md#platform-support)
+3.0 目标框架为 `.NET Framework 4.7.1`、`.NET 8` 和 `.NET 11`。旧版 `net40`、`net45`、`netstandard2.0` 和 `netstandard2.1` 不再提供。
 
 ## 1.2 必选设置
 Apollo客户端依赖于`AppId`，`Environment`等环境信息来工作，所以请确保阅读下面的说明并且做正确的配置：
@@ -99,6 +99,10 @@ Apollo客户端会把从服务端获取到的配置在本地文件系统缓存�
 
 ### 1.2.5 可选设置
 
+**Label**（灰度标签）
+
+设置 `Apollo:Label` 参与 Apollo 标签灰度规则匹配；不设置时不发送标签。不同标签的实例如果共用同一台机器，应配置不同的 `LocalCacheDir`，避免离线时读取彼此的本地缓存。
+
 **Cluster**（集群）
 
 Apollo支持配置按照集群划分，也就是说对于一个appId和一个环境，对不同的集群可以有不同的配置。
@@ -181,13 +185,13 @@ Apollo支持配置按照集群划分，也就是说对于一个appId和一个环
 
 ## 3.2 监听配置变化事件
 
-sdk已经完美支持Microsoft.Extensions.Configuration，请参考[IOptionsMonitor](https://docs.microsoft.com/zh-cn/aspnet/core/fundamentals/configuration/options#options-factory-monitoring-and-cache)或者[ChangeToken](https://learn.microsoft.com/zh-cn/aspnet/core/fundamentals/change-tokens#simple-startup-change-token))
+本项目不再提供原生 Apollo 配置变更通知接口。需要感知配置变化时，请使用 `IConfiguration` 提供的变更通知机制，例如 [IOptionsMonitor](https://docs.microsoft.com/zh-cn/aspnet/core/fundamentals/configuration/options#options-factory-monitoring-and-cache) 或 [ChangeToken](https://learn.microsoft.com/zh-cn/aspnet/core/fundamentals/change-tokens#simple-startup-change-token)。
 
 ## 3.3 Demo
 
 apollo.net项目中有多个样例客户端的项目：
-* [Apollo.AspNetCore.Demo](https://github.com/apolloconfig/apollo.net/tree/main/demo/Apollo.AspNetCore.Demo)（使用环境变量配置）
-* [Apollo.Configuration.Demo](https://github.com/apolloconfig/apollo.net/tree/main/demo/Apollo.Configuration.Demo)（使用appsettings.json配置）
+* [Apollo.AspNetCore.Demo](https://github.com/apolloconfig/apollo.net/tree/main/demo/Apollo.AspNetCore.Demo)（使用appsettings.json配置）
+* [Apollo.Configuration.Demo](https://github.com/apolloconfig/apollo.net/tree/main/demo/Apollo.Configuration.Demo)（使用环境变量配置）
 
 # 四、FAQ
 

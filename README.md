@@ -1,9 +1,17 @@
 ﻿[Apollo配置中心](https://github.com/apolloconfig/apollo)的.Net客户端，更多关于Apollo配置中心的介绍，可以查看[Apollo配置中心Wiki](https://github.com/apolloconfig/apollo/wiki)。
 
+# 本地 Demo 和集成测试
+
+安装并启动 Docker，首次运行需要拉取 `mysql:8.0.36` 和 `nobodyiam/apollo-quick-start:3.0.0` 镜像。集成测试通过 Testcontainers 自动启动隔离的 Apollo 和 MySQL，使用随机端口，结束后删除容器；不需要预先启动远程 Apollo。
+
+每个 Demo 启动时都会自动创建独立的 Apollo 和 MySQL 容器，并在退出时清理，无需单独启动服务。传统 ASP.NET Demo 在首次请求触发应用启动时创建容器。容器使用随机端口，每次启动都会重新初始化数据。
+
+数据库初始化脚本来自官方 [Apollo Quick Start](https://github.com/apolloconfig/apollo-quick-start/tree/f843a92147abf2996ace37407d303ba4adbd5401)，测试数据定义在 `demo\Apollo.TestServer\Sql\03-fixture.sql`。
+
 # 一、框架集成
 
 1. 与[Microsoft.Extensions.Configuration](https://docs.microsoft.com/zh-cn/aspnet/core/fundamentals/configuration/)集成请参考[Com.Ctrip.Framework.Apollo.Configuration文档](https://github.com/apolloconfig/apollo.net/blob/main/src/Apollo.Configuration/README.md)，完全支持IConfiguration的变动通知
-2. 与[System.Configuration.ConfigurationManager](https://docs.microsoft.com/zh-cn/dotnet/api/system.configuration.configurationbuilder)集成(.net 4.7.1及以后版本)或直接使用ApolloConfigurationManager请参考[Com.Ctrip.Framework.Apollo.ConfigurationManager文档](https://github.com/apolloconfig/apollo.net/blob/main/src/Apollo.ConfigurationManager/README.md)
+2. 与[System.Configuration.ConfigurationManager](https://docs.microsoft.com/zh-cn/dotnet/api/system.configuration.configurationbuilder)集成（.NET Framework 4.7.1）请参考[Com.Ctrip.Framework.Apollo.ConfigurationManager文档](https://github.com/apolloconfig/apollo.net/blob/main/src/Apollo.ConfigurationManager/README.md)
 3. 如果想将传统的config配置（如web.config）转成json配置，可以使用[config2json](https://github.com/pengweiqhca/config2json)工具
 
 # 二、日志输出
@@ -25,6 +33,7 @@ LogManager.UseConsoleLogging(logLevel);
     * 这是一个fallback机制，为了防止推送机制失效导致配置不更新
     * 客户端定时拉取会上报本地版本，所以一般情况下，对于定时拉取的操作，服务端都会返回304 - Not Modified
     * 定时频率默认为每5分钟拉取一次，客户端也可以通过App.config设置`Apollo.RefreshInterval`或者appsettings.json设置Apollo:RefreshInterval来覆盖，单位为毫秒。
+    * 支持 Apollo 2.5 及以上服务端的增量配置同步；遇到无法处理的增量响应时会尝试重新获取完整配置。
 3. 客户端从Apollo配置中心服务端获取到应用的最新配置后，会保存在内存中
 4. 客户端会把从服务端获取到的配置在本地文件系统缓存一份
     * 在遇到服务不可用，或网络不通的时候，依然能从本地恢复配置

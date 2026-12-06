@@ -8,13 +8,14 @@
 $(PackageReleaseNotes)</Description>
     <PackageTags>$(PackageTags) yml yaml</PackageTags>
     <RootNamespace>Com.Ctrip.Framework.Apollo.ConfigAdapter</RootNamespace>
-    <TargetFrameworks>net40;net45;netstandard2.0;netstandard2.1</TargetFrameworks>
+    <TargetFrameworks>net471;net8.0;net11.0</TargetFrameworks>
     <Version>$(ApolloVersion).0</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Apollo\Apollo.csproj" />
-    <PackageReference Include="YamlDotNet" Version="11.*" />
+
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
   </ItemGroup>
 
 </Project>

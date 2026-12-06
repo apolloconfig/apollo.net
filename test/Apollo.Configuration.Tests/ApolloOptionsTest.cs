@@ -12,17 +12,20 @@ public class ApolloOptionsTest
     public void BasicTest()
     {
         var options = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string>
+            .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 {"Apollo:AppId", "apollo.net" },
                 {"Apollo:Env", "Pro" },
+                {"Apollo:Label", "canary" },
             })
             .Build()
             .GetSection("Apollo")
             .Get<ApolloOptions>();
 
+        Assert.NotNull(options);
         Assert.Equal("apollo.net", options.AppId);
         Assert.Equal(Env.Pro, options.Env);
+        Assert.Equal("canary", options.Label);
         Assert.Equal(ConfigConsts.ClusterNameDefault, options.Cluster);
     }
 
@@ -30,7 +33,7 @@ public class ApolloOptionsTest
     public void DataCenterAndCluster()
     {
         var options = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string>
+            .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 {"Apollo:DataCenter", "Test" },
             })
@@ -38,6 +41,7 @@ public class ApolloOptionsTest
             .GetSection("Apollo")
             .Get<ApolloOptions>();
 
+        Assert.NotNull(options);
         Assert.Equal("Test", options.DataCenter);
         Assert.Equal(options.DataCenter, options.Cluster);
     }
@@ -46,7 +50,7 @@ public class ApolloOptionsTest
     public void MetaServerTest()
     {
         var options = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string>
+            .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 {"Apollo:AppId", "apollo.net" },
             })
@@ -54,10 +58,11 @@ public class ApolloOptionsTest
             .GetSection("Apollo")
             .Get<ApolloOptions>();
 
+        Assert.NotNull(options);
         Assert.Equal(ConfigConsts.DefaultMetaServerUrl, options.MetaServer);
 
         options = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string>
+            .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 {"Apollo:MetaServer", "https://abc:1234" },
             })
@@ -65,6 +70,7 @@ public class ApolloOptionsTest
             .GetSection("Apollo")
             .Get<ApolloOptions>();
 
+        Assert.NotNull(options);
         Assert.Equal("https://abc:1234", options.MetaServer);
     }
 
@@ -72,7 +78,7 @@ public class ApolloOptionsTest
     public void MetaServerEnvTest()
     {
         var options = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string>
+            .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 {"Apollo:Env", "Pro" },
                 {"Apollo:Meta:FAT", "https://fat:1234" },
@@ -82,6 +88,7 @@ public class ApolloOptionsTest
             .GetSection("Apollo")
             .Get<ApolloOptions>();
 
+        Assert.NotNull(options);
         Assert.Equal("https://pro:1234", options.MetaServer);
     }
 }

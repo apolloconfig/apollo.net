@@ -11,14 +11,16 @@
 
 $(PackageReleaseNotes)</Description>
     <RootNamespace>Microsoft.Extensions.Hosting</RootNamespace>
-    <TargetFrameworks>netstandard2.0;netstandard2.1</TargetFrameworks>
-    <Version>$(ApolloVersion).0</Version>
+    <TargetFrameworks>net471;net8.0;net11.0</TargetFrameworks>
+    <Version>$(ApolloVersion).1</Version>
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../Apollo/Guard.cs" />
+
     <ProjectReference Include="..\Apollo.Configuration\Apollo.Configuration.csproj" />
 
-    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="3.1.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="8.0.0" />
   </ItemGroup>
 
 </Project>

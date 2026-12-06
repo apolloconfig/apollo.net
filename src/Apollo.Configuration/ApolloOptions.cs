@@ -4,27 +4,22 @@ using Com.Ctrip.Framework.Apollo.Foundation;
 
 namespace Com.Ctrip.Framework.Apollo;
 
-public class ApolloOptions : IApolloOptions
+public class ApolloOptions : IApolloOptions, IDisposable
 {
-    /// <summary>
-    /// Get the app id for the current application.
-    /// </summary>
-    /// <returns> the app id or ConfigConsts.NO_APPID_PLACEHOLDER if app id is not available</returns>
-    private string _appId = ConfigConsts.NoAppidPlaceholder;
-    private string? _dataCenter;
     private string? _cluster;
-    private string? _metaServer;
 
     public string AppId
     {
-        get => _appId;
+        get;
         set
         {
             LocalCacheDir ??= Path.Combine(ConfigConsts.DefaultLocalCacheDir, value);
 
-            _appId = value;
+            field = value;
         }
-    }
+#pragma warning disable SA1500, SA1513
+    } = ConfigConsts.NoAppidPlaceholder;
+#pragma warning restore SA1513, SA1500
 
     /// <summary>
     /// Get the data center info for the current application.
@@ -32,13 +27,13 @@ public class ApolloOptions : IApolloOptions
     /// <returns> the current data center, null if there is no such info. </returns>
     public virtual string? DataCenter
     {
-        get => _dataCenter;
+        get;
         set
         {
-            _dataCenter = value;
+            field = value;
 
-            if (string.IsNullOrEmpty(_cluster) && !string.IsNullOrEmpty(_dataCenter))
-                _cluster = _dataCenter;
+            if (string.IsNullOrEmpty(_cluster) && !string.IsNullOrEmpty(field))
+                _cluster = field;
         }
     }
 
@@ -61,7 +56,9 @@ public class ApolloOptions : IApolloOptions
         get => _preferSubnet;
         set
         {
-            _preferSubnet = value; _localIp = null;
+            _preferSubnet = value;
+
+            _localIp = null;
         }
     }
 
@@ -71,19 +68,20 @@ public class ApolloOptions : IApolloOptions
         set => _localIp = value;
     }
 
+    public string? Label { get; set; }
+
     /// <summary>Default http://localhost:8080</summary>
     public virtual string? MetaServer
     {
         get
         {
-            if (!string.IsNullOrWhiteSpace(_metaServer)) return _metaServer;
+            if (!string.IsNullOrWhiteSpace(field)) return field;
 
-            if (Meta != default! && Meta.TryGetValue(Env.ToString(), out var meta)
-                                 && !string.IsNullOrWhiteSpace(meta)) return meta;
-
-            return ConfigConsts.DefaultMetaServerUrl;
+            return Meta.TryGetValue(Env.ToString(), out var meta) && !string.IsNullOrWhiteSpace(meta)
+                ? meta
+                : ConfigConsts.DefaultMetaServerUrl;
         }
-        set => _metaServer = ConfigConsts.DefaultMetaServerUrl == value ? null : value;
+        set => field = value == ConfigConsts.DefaultMetaServerUrl ? null : value;
     }
 
     public string? Secret { get; set; }
@@ -91,34 +89,27 @@ public class ApolloOptions : IApolloOptions
     public IReadOnlyCollection<string>? ConfigServer { get; set; }
 
     /// <summary>ms. Default 5000ms</summary>
-    public virtual int Timeout { get; set; } = 5000; //5 secondss
+    public virtual int Timeout { get; set; } = 5000; // 5 secondss
 
     /// <summary>ms. Default 300,000ms</summary>
-    public virtual int RefreshInterval { get; set; } = 5 * 60 * 1000; //5 minutes
+    public virtual int RefreshInterval { get; set; } = 5 * 60 * 1000; // 5 minutes
 
     public string? LocalCacheDir { get; set; }
 
-    public IDictionary<string, string> Meta { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-    private HttpMessageHandler _handler = new HttpClientHandler();
+    public Dictionary<string, string> Meta { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public HttpMessageHandler HttpMessageHandler
     {
-        get => _handler;
+        get;
         set
         {
-            if (_handler == value) return;
+            if (field == value) return;
 
-            Interlocked.Exchange(ref _handler, value).Dispose();
+            Interlocked.Exchange(ref field, value).Dispose();
         }
-    }
-
-    [Obsolete("Please using the HttpMessageHandler property to configure.", true)]
-    public Func<HttpMessageHandler> HttpMessageHandlerFactory
-    {
-        get => () => _handler;
-        set => HttpMessageHandler = value();
-    }
+#pragma warning disable SA1500, SA1513
+    } = new HttpClientHandler();
+#pragma warning restore SA1513, SA1500
 
     public ICacheFileProvider CacheFileProvider { get; set; } = new LocalPlaintextCacheFileProvider();
 
@@ -127,7 +118,10 @@ public class ApolloOptions : IApolloOptions
 
     public IReadOnlyCollection<string>? SpecialDelimiter { get; set; }
 
-    public string? Label { get; set; }
+    public void Dispose()
+    {
+        HttpMessageHandler.Dispose();
 
-    public void Dispose() => _handler.Dispose();
+        GC.SuppressFinalize(this);
+    }
 }

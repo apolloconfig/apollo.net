@@ -13,17 +13,17 @@ public interface IConfigAdapter
 
 public abstract class ContentConfigAdapter : IConfigAdapter
 {
-    private static readonly Func<Action<LogLevel, string, Exception?>> Logger = () => LogManager.CreateLogger(typeof(ContentConfigAdapter));
+    private static readonly Func<Action<LogLevel, FormattableString, Exception?>> Logger = () => LogManager.CreateLogger(typeof(ContentConfigAdapter));
 
     public Properties GetProperties(Properties properties)
     {
-        if (properties.GetPropertyNames().Count < 1) return properties;
+        if (properties.ThrowIfNull().GetPropertyNames().Count < 1) return properties;
 
         var content = properties.GetProperty(ConfigConsts.ConfigFileContentKey);
 
         if (!string.IsNullOrWhiteSpace(content)) return GetProperties(content!);
 
-        Logger().Warn("Can not find " + ConfigConsts.ConfigFileContentKey);
+        Logger().Warn($"Can not find {ConfigConsts.ConfigFileContentKey}");
 
         return properties;
     }
@@ -33,19 +33,17 @@ public abstract class ContentConfigAdapter : IConfigAdapter
 
 public static class ConfigAdapterRegister
 {
-    private static readonly IDictionary<ConfigFileFormat, IConfigAdapter> Dic;
+    private static readonly Dictionary<ConfigFileFormat, IConfigAdapter> Dic = [];
 
     static ConfigAdapterRegister()
     {
-        Dic = new Dictionary<ConfigFileFormat, IConfigAdapter>();
-
         AddAdapter(ConfigFileFormat.Json, new JsonConfigAdapter());
         AddAdapter(ConfigFileFormat.Xml, new XmlConfigAdapter());
     }
 
     public static void AddAdapter(ConfigFileFormat format, IConfigAdapter adapter) =>
-        Dic[format] = adapter ?? throw new ArgumentNullException(nameof(adapter));
+        Dic[format] = adapter.ThrowIfNull();
 
-    internal static bool TryGetAdapter(ConfigFileFormat format, out IConfigAdapter adapter) =>
+    internal static bool TryGetAdapter(ConfigFileFormat format, [NotNullWhen(true)] out IConfigAdapter? adapter) =>
         Dic.TryGetValue(format, out adapter);
 }

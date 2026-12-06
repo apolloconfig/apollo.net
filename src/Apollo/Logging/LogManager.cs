@@ -1,11 +1,13 @@
-﻿using Com.Ctrip.Framework.Apollo.Util;
+﻿using Com.Ctrip.Framework.Apollo.Exceptions;
+using Com.Ctrip.Framework.Apollo.Util;
 
 namespace Com.Ctrip.Framework.Apollo.Logging;
 
 public static class LogManager
 {
-    private static readonly Action<LogLevel, string, Exception?> Noop = (_, _, _) => { };
-    public static Func<string, Action<LogLevel, string, Exception?>> LogFactory { get; set; } = _ => Noop;
+    private static readonly Action<LogLevel, FormattableString, Exception?> Noop = (_, _, _) => { };
+
+    public static Func<string, Action<LogLevel, FormattableString, Exception?>> LogFactory { get; set; } = _ => Noop;
 
     public static void UseConsoleLogging(LogLevel minimumLevel) =>
         LogFactory = name => (level, message, exception) =>
@@ -17,11 +19,11 @@ public static class LogManager
                 : $"{DateTime.Now:HH:mm:ss} [{level}] {name} {message} - {exception.GetDetailMessage()}");
         };
 
-    internal static Action<LogLevel, string, Exception?> CreateLogger(Type type)
+    internal static Action<LogLevel, FormattableString, Exception?> CreateLogger(Type type)
     {
         try
         {
-            return LogFactory(type.FullName);
+            return LogFactory(type.FullName ?? type.ToString());
         }
         catch (Exception e)
         {
@@ -31,24 +33,27 @@ public static class LogManager
         }
     }
 
-    internal static void Error(this Action<LogLevel, string, Exception?> logger, string message) =>
-        logger(LogLevel.Error, message, null);
+    extension(Action<LogLevel, FormattableString, Exception?> logger)
+    {
+        internal void Error(FormattableString message) => logger(LogLevel.Error, message, null);
 
-    internal static void Error(this Action<LogLevel, string, Exception?> logger, Exception exception) =>
-        logger(LogLevel.Error, exception.Message, exception);
+        internal void Error(Exception exception) =>
+            logger(LogLevel.Error,
+                exception is ApolloConfigException ace ? ace.FormattableMessage : $"{exception.Message}", exception);
 
-    internal static void Error(this Action<LogLevel, string, Exception?> logger, string message, Exception exception) =>
-        logger(LogLevel.Error, message, exception);
+        internal void Error(FormattableString message,
+            Exception exception) => logger(LogLevel.Error, message, exception);
 
-    internal static void Warn(this Action<LogLevel, string, Exception?> logger, Exception exception) =>
-        logger(LogLevel.Warning, exception.Message, exception);
+        internal void Warn(Exception exception) =>
+            logger(LogLevel.Warning,
+                exception is ApolloConfigException ace ? ace.FormattableMessage : $"{exception.Message}", exception);
 
-    internal static void Warn(this Action<LogLevel, string, Exception?> logger, string message) =>
-        logger(LogLevel.Warning, message, null);
+        internal void Warn(FormattableString message) =>
+            logger(LogLevel.Warning, message, null);
 
-    internal static void Warn(this Action<LogLevel, string, Exception?> logger, string message, Exception exception) =>
-        logger(LogLevel.Warning, message, exception);
+        internal void Warn(FormattableString message,
+            Exception exception) => logger(LogLevel.Warning, message, exception);
 
-    internal static void Debug(this Action<LogLevel, string, Exception?> logger, string message) =>
-        logger(LogLevel.Debug, message, null);
+        internal void Debug(FormattableString message) => logger(LogLevel.Debug, message, null);
+    }
 }

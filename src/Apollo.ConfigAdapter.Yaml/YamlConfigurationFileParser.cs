@@ -1,13 +1,14 @@
-﻿using YamlDotNet.Core;
+﻿using System.Globalization;
+using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 
 namespace Com.Ctrip.Framework.Apollo.ConfigAdapter;
 
-internal class YamlConfigurationFileParser
+internal sealed class YamlConfigurationFileParser
 {
-    private readonly IDictionary<string, string> _data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _data = new(StringComparer.OrdinalIgnoreCase);
     private readonly Stack<string> _context = new();
-    private string _currentPath = "";
+    private string _currentPath = string.Empty;
 
     public IDictionary<string, string> Parse(TextReader reader)
     {
@@ -19,7 +20,7 @@ internal class YamlConfigurationFileParser
         if (yamlStream.Documents.Count < 1 || yamlStream.Documents[0].RootNode is not YamlMappingNode mappingNode) return _data;
 
         foreach (var node in mappingNode.Children)
-            if (node.Key is YamlScalarNode { Value: { } } ysn)
+            if (node.Key is YamlScalarNode { Value: not null } ysn)
                 VisitYamlNode(ysn.Value, node.Value);
             else
                 throw UnsupportedKeyType(node.Key, _currentPath);
@@ -45,14 +46,14 @@ internal class YamlConfigurationFileParser
         }
     }
 
-    private static Exception UnsupportedKeyType(YamlNode node, string path) =>
-        new FormatException($"Unsupported YAML key type '{node.GetType().Name} was found. Path '{path}', line {node.Start.Line} position {node.Start.Column}.");
+    private static FormatException UnsupportedKeyType(YamlNode node, string path) =>
+        new($"Unsupported YAML key type '{node.GetType().Name} was found. Path '{path}', line {node.Start.Line} position {node.Start.Column}.");
 
-    private static Exception UnsupportedNodeType(YamlNode node, string path) =>
-        new FormatException($"Unsupported YAML node type '{node.GetType().Name} was found. Path '{path}', line {node.Start.Line} position {node.Start.Column}.");
+    private static FormatException UnsupportedNodeType(YamlNode node, string path) =>
+        new($"Unsupported YAML node type '{node.GetType().Name} was found. Path '{path}', line {node.Start.Line} position {node.Start.Column}.");
 
-    private static Exception UnsupportedMergeKeys(YamlNode node, YamlNode parent, string path) =>
-        new FormatException($"Unsupported YAML merge keys '{node.GetType().Name} was found. Path '{path}', line {parent.Start.Line} position {parent.Start.Column}.");
+    private static FormatException UnsupportedMergeKeys(YamlNode node, YamlNode parent, string path) =>
+        new($"Unsupported YAML merge keys '{node.GetType().Name} was found. Path '{path}', line {parent.Start.Line} position {parent.Start.Column}.");
 
     private void VisitYamlScalarNode(string context, YamlScalarNode scalarNode)
     {
@@ -60,7 +61,7 @@ internal class YamlConfigurationFileParser
 
         if (_data.ContainsKey(_currentPath)) throw new FormatException($"A duplicate key '{_currentPath}' was found.");
 
-        _data[_currentPath] = IsNullValue(scalarNode) ? "" : scalarNode.Value!;
+        _data[_currentPath] = IsNullValue(scalarNode) ? string.Empty : scalarNode.Value!;
 
         ExitContext();
     }
@@ -75,7 +76,7 @@ internal class YamlConfigurationFileParser
         {
             foreach (var node in refer.Children)
             {
-                if (!(node.Key is YamlScalarNode ysn)) throw UnsupportedKeyType(node.Key, _currentPath);
+                if (node.Key is not YamlScalarNode ysn) throw UnsupportedKeyType(node.Key, _currentPath);
 
                 if (ysn.Value == "<<")
                     switch (node.Value)
@@ -110,7 +111,7 @@ internal class YamlConfigurationFileParser
         EnterContext(context);
 
         for (var index = 0; index < sequenceNode.Children.Count; index++)
-            VisitYamlNode(index.ToString(), sequenceNode.Children[index]);
+            VisitYamlNode(index.ToString(CultureInfo.InvariantCulture), sequenceNode.Children[index]);
 
         ExitContext();
     }
@@ -130,6 +131,5 @@ internal class YamlConfigurationFileParser
     }
 
     private static bool IsNullValue(YamlScalarNode yamlValue) =>
-        yamlValue.Style == ScalarStyle.Plain &&
-        yamlValue.Value is "~" or null or "null" or "Null" or "NULL";
+        yamlValue is { Style: ScalarStyle.Plain, Value: "~" or null or "null" or "Null" or "NULL" };
 }

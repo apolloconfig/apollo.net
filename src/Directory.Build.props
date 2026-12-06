@@ -3,11 +3,17 @@
   <Import Project="..\Directory.Build.props" />
 
   <PropertyGroup>
-    <ApolloVersion>2.11</ApolloVersion>
+    <!--https://docs.microsoft.com/zh-cn/dotnet/fundamentals/code-analysis/overview -->
+    <AnalysisLevel>latest-Recommended</AnalysisLevel>
+    <EnableNETAnalyzers>True</EnableNETAnalyzers>
+    <EnforceCodeStyleInBuild>True</EnforceCodeStyleInBuild>
+
+    <ApolloVersion>3.0</ApolloVersion>
     <AssemblyVersion>$(ApolloVersion).0</AssemblyVersion>
     <DebugSymbols>True</DebugSymbols>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <GeneratePackageOnBuild Condition="'$(Configuration)' == 'Release'">True</GeneratePackageOnBuild>
+    <PackageOutputPath>$(SolutionDir)\src\.packages</PackageOutputPath>
     <IncludeSymbols>True</IncludeSymbols>
     <PackageIcon>icon.png</PackageIcon>
     <PackageTags>apollo configcenter configuration ctrip</PackageTags>

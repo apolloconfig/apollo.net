@@ -2,7 +2,6 @@
 using Com.Ctrip.Framework.Apollo.Enums;
 using Com.Ctrip.Framework.Apollo.Foundation;
 using Com.Ctrip.Framework.Apollo.Logging;
-using System.Collections.ObjectModel;
 using System.Configuration;
 
 namespace Com.Ctrip.Framework.Apollo.Util;
@@ -10,12 +9,13 @@ namespace Com.Ctrip.Framework.Apollo.Util;
 public class ConfigUtil : IApolloOptions
 {
     public static NameValueCollection? AppSettings { get; set; }
+
+    private static readonly Func<Action<LogLevel, FormattableString, Exception?>> Logger = () => LogManager.CreateLogger(typeof(ConfigUtil));
     private static HttpMessageHandler _handler = new HttpClientHandler();
     private static ICacheFileProvider? _cacheFileProvider;
-    private static readonly Func<Action<LogLevel, string, Exception?>> Logger = () => LogManager.CreateLogger(typeof(ConfigUtil));
 
-    private int _refreshInterval = 5 * 60 * 1000; //5 minutes
-    private int _timeout = 5000; //5 seconds, c# has no connectTimeout but response timeout
+    private int _refreshInterval = 5 * 60 * 1000; // 5 minutes
+    private int _timeout = 5000; // 5 seconds, c# has no connectTimeout but response timeout
     private int _startupTimeout = 30000;
 
     public ConfigUtil()
@@ -27,13 +27,9 @@ public class ConfigUtil : IApolloOptions
         InitCluster();
         InitStartupTimeout();
 
-        var delimiter = GetAppConfig(nameof(SpecialDelimiter))
-            ?.Split(new[] { ':' }, StringSplitOptions.RemoveEmptyEntries);
-#if NET40
-        SpecialDelimiter = delimiter == null ? null : new ReadOnlyCollection<string>(delimiter);
-#else
-        SpecialDelimiter = delimiter;
-#endif
+        SpecialDelimiter = GetAppConfig(nameof(SpecialDelimiter))
+            ?.Split([':'], StringSplitOptions.RemoveEmptyEntries);
+
         LocalIp = NetworkInterfaceManager.GetHostIp(PreferSubnet);
     }
 
@@ -52,7 +48,7 @@ public class ConfigUtil : IApolloOptions
         var appSettings = AppSettings ?? ConfigurationManager.AppSettings;
 
         string? value;
-        if (environmentVariablePriority == "1" || string.Compare("true", environmentVariablePriority, StringComparison.OrdinalIgnoreCase) == 0)
+        if (environmentVariablePriority == "1" || string.Equals("true", environmentVariablePriority, StringComparison.OrdinalIgnoreCase))
         {
             value = Environment.GetEnvironmentVariable(key1);
 
@@ -92,7 +88,7 @@ public class ConfigUtil : IApolloOptions
             if (string.IsNullOrWhiteSpace(appId))
             {
                 appId = ConfigConsts.NoAppidPlaceholder;
-                Logger().Warn("Apollo.AppId is not set, apollo will only load public namespace configurations!");
+                Logger().Warn($"Apollo.AppId is not set, apollo will only load public namespace configurations!");
             }
 
             return appId!;
@@ -107,13 +103,13 @@ public class ConfigUtil : IApolloOptions
 
     private void InitCluster()
     {
-        //Load data center from app.config
+        // Load data center from app.config
         var cluster = GetAppConfig(nameof(Cluster));
 
-        //Use data center as cluster
+        // Use data center as cluster
         if (string.IsNullOrWhiteSpace(cluster)) cluster = DataCenter;
 
-        //Use default cluster
+        // Use default cluster
         if (string.IsNullOrWhiteSpace(cluster)) cluster = ConfigConsts.ClusterNameDefault;
 
         Cluster = cluster!;
@@ -130,37 +126,19 @@ public class ConfigUtil : IApolloOptions
     /// </summary>
     /// <returns> the env </returns>
     public Env Env => Enum.TryParse(GetAppConfig(nameof(Env)), true, out Env env) ? env : Env.Dev;
-#if NET40
-    public ReadOnlyCollection<string>? PreferSubnet
-    {
-        get
-        {
-            var servers = GetAppConfig("PreferSubnet")?.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
 
-            return servers == null ? null : new ReadOnlyCollection<string>(servers);
-        }
-    }
-#else
-    public IReadOnlyCollection<string>? PreferSubnet => GetAppConfig("PreferSubnet")?.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
-#endif
+    public IReadOnlyCollection<string>? PreferSubnet => GetAppConfig("PreferSubnet")?.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries);
+
     public string LocalIp { get; }
+
+    public string? Label => GetAppConfig(nameof(Label));
 
     public string MetaServer => GetAppConfig(nameof(MetaServer)) ?? MetaDomainHelper.GetDomain(Env);
 
     public string? Secret => GetAppConfig(nameof(Secret));
-#if NET40
-    public ReadOnlyCollection<string>? ConfigServer
-    {
-        get
-        {
-            var servers = GetAppConfig("ConfigServer")?.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
 
-            return servers == null ? null : new ReadOnlyCollection<string>(servers);
-        }
-    }
-#else
-    public IReadOnlyCollection<string>? ConfigServer => GetAppConfig("ConfigServer")?.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
-#endif
+    public IReadOnlyCollection<string>? ConfigServer => GetAppConfig("ConfigServer")?.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries);
+
     private void InitTimeout()
     {
         var timeout = GetAppConfig(nameof(Timeout));
@@ -187,7 +165,7 @@ public class ConfigUtil : IApolloOptions
 
     public int RefreshInterval => _refreshInterval;
 
-    public string LocalCacheDir => GetAppConfig(nameof(LocalCacheDir)) ?? Path.Combine(ConfigConsts.DefaultLocalCacheDir, AppId);
+    public string? LocalCacheDir => GetAppConfig(nameof(LocalCacheDir));
 
     public bool EnablePlaceholder => bool.TryParse(GetAppConfig(nameof(EnablePlaceholder)), out var enablePlaceholder) && enablePlaceholder;
 
@@ -205,12 +183,8 @@ public class ConfigUtil : IApolloOptions
     }
 
     public int StartupTimeout => _startupTimeout;
-#if NET40
-    public ReadOnlyCollection<string>? SpecialDelimiter { get; }
-#else
+
     public IReadOnlyCollection<string>? SpecialDelimiter { get; }
-#endif
-    public string? Label => GetAppConfig(nameof(Label));
 
     public HttpMessageHandler HttpMessageHandler => _handler;
 
@@ -221,11 +195,5 @@ public class ConfigUtil : IApolloOptions
         Interlocked.Exchange(ref _handler, handler).Dispose();
     }
 
-    [Obsolete("请使用UseHttpMessageHandler", true)]
-    public static void UseHttpMessageHandlerFactory(Func<HttpMessageHandler> factory) =>
-        UseHttpMessageHandler(factory());
-
     public static void UseCacheFileProvider(ICacheFileProvider cacheFileProvider) => Interlocked.CompareExchange(ref _cacheFileProvider, cacheFileProvider, null);
-
-    public void Dispose() { }
 }

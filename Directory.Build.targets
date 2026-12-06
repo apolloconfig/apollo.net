@@ -1,9 +1,12 @@
 ﻿<Project>
 
+  <PropertyGroup Condition="'$(TargetFrameworkVersion)' != '' AND $([MSBuild]::VersionGreaterThanOrEquals('$(TargetFrameworkVersion)', '11.0'))">
+    <Features>$(Features);runtime-async=on</Features>
+  </PropertyGroup>
+
   <ItemGroup>
-    <PackageReference Include="IsExternalInit" Version="1.*" PrivateAssets="All" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.*" PrivateAssets="All" />
-    <PackageReference Include="Nullable" Version="1.*" PrivateAssets="All" />
+    <PackageReference Include="PolySharp" Version="1.*" PrivateAssets="All" />
   </ItemGroup>
 
 </Project>

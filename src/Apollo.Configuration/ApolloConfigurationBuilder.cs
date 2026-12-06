@@ -2,28 +2,15 @@
 
 namespace Com.Ctrip.Framework.Apollo;
 
-public interface IApolloConfigurationBuilder : IConfigurationBuilder
+internal sealed class ApolloConfigurationBuilder(IConfigurationBuilder builder, IConfigRepositoryFactory configRepositoryFactory) : IApolloConfigurationBuilder
 {
-    ConfigRepositoryFactory ConfigRepositoryFactory { get; }
-}
+    public IConfigRepositoryFactory ConfigRepositoryFactory { get; } = configRepositoryFactory;
 
-internal class ApolloConfigurationBuilder : IApolloConfigurationBuilder
-{
-    private readonly IConfigurationBuilder _builder;
+    public IConfigurationBuilder Add(IConfigurationSource source) => builder.Add(source);
 
-    public ConfigRepositoryFactory ConfigRepositoryFactory { get; }
+    public IConfigurationRoot Build() => builder.Build();
 
-    public ApolloConfigurationBuilder(IConfigurationBuilder builder, ConfigRepositoryFactory configRepositoryFactory)
-    {
-        _builder = builder;
+    public IDictionary<string, object> Properties => builder.Properties;
 
-        ConfigRepositoryFactory = configRepositoryFactory;
-    }
-
-    public IConfigurationBuilder Add(IConfigurationSource source) => _builder.Add(source);
-
-    public IConfigurationRoot Build() => _builder.Build();
-
-    public IDictionary<string, object> Properties => _builder.Properties;
-    public IList<IConfigurationSource> Sources => _builder.Sources;
+    public IList<IConfigurationSource> Sources => builder.Sources;
 }
