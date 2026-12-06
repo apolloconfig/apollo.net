@@ -39,7 +39,6 @@ public static class NamespaceClientExtensions
         {
             item.ThrowIfNull();
             ArgumentException.ThrowIfNullOrEmpty(item.Key);
-            ArgumentException.ThrowIfNullOrEmpty(item.DataChangeCreatedBy);
 
             return client.ThrowIfNull().Post<Item>($"envs/{client.Env}/apps/{client.AppId}/clusters/{client.Cluster}/namespaces/{client.Namespace}/items", item.ThrowIfNull(), cancellationToken);
         }
@@ -50,7 +49,6 @@ public static class NamespaceClientExtensions
         {
             item.ThrowIfNull();
             ArgumentException.ThrowIfNullOrEmpty(item.Key);
-            ArgumentException.ThrowIfNullOrEmpty(item.DataChangeCreatedBy);
 
             return client.ThrowIfNull().Put<Item>($"envs/{client.Env}/apps/{client.AppId}/clusters/{client.Cluster}/namespaces/{client.Namespace}/items/{item.ThrowIfNull().Key}", item, cancellationToken);
         }
@@ -61,9 +59,9 @@ public static class NamespaceClientExtensions
         {
             item.ThrowIfNull();
             ArgumentException.ThrowIfNullOrEmpty(item.Key);
-            ArgumentException.ThrowIfNullOrEmpty(item.DataChangeCreatedBy);
 
-            if (string.IsNullOrEmpty(item.DataChangeLastModifiedBy))
+            if (string.IsNullOrEmpty(item.DataChangeLastModifiedBy) &&
+                !string.IsNullOrEmpty(item.DataChangeCreatedBy))
                 item.DataChangeLastModifiedBy = item.DataChangeCreatedBy;
 
             try
@@ -81,8 +79,14 @@ public static class NamespaceClientExtensions
         /// <see href="https://www.apolloconfig.com/#/zh/usage/apollo-open-api-platform?id=_3212-%e5%88%a0%e9%99%a4%e9%85%8d%e7%bd%ae%e6%8e%a5%e5%8f%a3" />
         /// <returns>存在时删除后返回true，或者返回false</returns>
         public Task<bool> RemoveItem(string key,
-            string @operator, CancellationToken cancellationToken = default) =>
-            client.ThrowIfNull().Delete($"envs/{client.Env}/apps/{client.AppId}/clusters/{client.Cluster}/namespaces/{client.Namespace}/items/{key.ThrowIfNull()}?operator={WebUtility.UrlEncode(@operator.ThrowIfNull())}", cancellationToken);
+            string? @operator = null, CancellationToken cancellationToken = default)
+        {
+            client.ThrowIfNull();
+            var url =
+                $"envs/{client.Env}/apps/{client.AppId}/clusters/{client.Cluster}/namespaces/{client.Namespace}/items/{key.ThrowIfNull()}";
+            if (@operator != null) url += $"?operator={WebUtility.UrlEncode(@operator)}";
+            return client.Delete(url, cancellationToken);
+        }
 
         /// <summary>3.2.13 发布配置接口</summary>
         /// <see href="https://www.apolloconfig.com/#/zh/usage/apollo-open-api-platform?id=_3213-%e5%8f%91%e5%b8%83%e9%85%8d%e7%bd%ae%e6%8e%a5%e5%8f%a3" />
@@ -90,7 +94,6 @@ public static class NamespaceClientExtensions
         {
             release.ThrowIfNull();
             ArgumentException.ThrowIfNullOrEmpty(release.ReleaseTitle);
-            ArgumentException.ThrowIfNullOrEmpty(release.ReleasedBy);
 
             return client.ThrowIfNull().Post<Release>($"envs/{client.Env}/apps/{client.AppId}/clusters/{client.Cluster}/namespaces/{client.Namespace}/releases", release.ThrowIfNull(), cancellationToken);
         }
