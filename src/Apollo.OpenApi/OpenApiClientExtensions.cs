@@ -143,11 +143,10 @@ internal static class OpenApiClientExtensions
     private static async Task<string?> ReadContent(HttpResponseMessage response,
         CancellationToken cancellationToken)
     {
-        if (response.Content == null) return null;
 #if NET
         return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 #else
-        return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        return response.Content == null ? null : await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 #endif
     }
 
