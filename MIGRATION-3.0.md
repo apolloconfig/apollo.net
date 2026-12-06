@@ -7,10 +7,10 @@
 | 包 | 3.0 目标框架 |
 | --- | --- |
 | `Apollo` | `net471`、`net8.0`、`net11.0` |
-| `Apollo.Configuration` | `net471`、`net8.0`、`net11.0` |
-| `Apollo.ExtensionsHosting` | `net471`、`net8.0`、`net11.0` |
+| `Apollo.Configuration` | `net471`、`net8.0` |
+| `Apollo.ExtensionsHosting` | `net471`、`net8.0` |
 | `Apollo.OpenApi` | `net471`、`net8.0`、`net11.0` |
-| `Apollo.ConfigAdapter.Yaml` | `net471`、`net8.0`、`net11.0` |
+| `Apollo.ConfigAdapter.Yaml` | `net471`、`net8.0` |
 | `Apollo.ConfigurationManager` | `net471` |
 | `Apollo.AspNetCoreHosting` | `net8.0` |
 

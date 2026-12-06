@@ -4,7 +4,7 @@
 
 ## 1.1 环境要求
 
-3.0 目标框架为 `.NET Framework 4.7.1`、`.NET 8` 和 `.NET 11`。旧版 `net40`、`net45`、`netstandard2.0` 和 `netstandard2.1` 不再提供。
+3.0 目标框架为 `.NET Framework 4.7.1` 和 `.NET 8`。旧版 `net40`、`net45`、`netstandard2.0` 和 `netstandard2.1` 不再提供。
 
 ## 1.2 必选设置
 Apollo客户端依赖于`AppId`，`Environment`等环境信息来工作，所以请确保阅读下面的说明并且做正确的配置：

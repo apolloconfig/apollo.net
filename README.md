@@ -2,7 +2,7 @@
 
 # 本地 Demo 和集成测试
 
-安装并启动 Docker，首次运行需要拉取 `mysql:8.0.36` 和 `nobodyiam/apollo-quick-start:3.0.0` 镜像。集成测试通过 Testcontainers 自动启动隔离的 Apollo 和 MySQL，使用随机端口，结束后删除容器；不需要预先启动远程 Apollo。
+安装并启动 Docker，首次运行需要拉取 `mysql` 和 `nobodyiam/apollo-quick-start:3.0.0` 镜像。集成测试通过 Testcontainers 自动启动隔离的 Apollo 和 MySQL，使用随机端口，结束后删除容器；不需要预先启动远程 Apollo。
 
 每个 Demo 启动时都会自动创建独立的 Apollo 和 MySQL 容器，并在退出时清理，无需单独启动服务。传统 ASP.NET Demo 在首次请求触发应用启动时创建容器。容器使用随机端口，每次启动都会重新初始化数据。
 
