@@ -1,4 +1,4 @@
-#if NET8_0_OR_GREATER
+#if NET
 using Apollo.TestServer;
 using Com.Ctrip.Framework.Apollo;
 using Com.Ctrip.Framework.Apollo.Exceptions;

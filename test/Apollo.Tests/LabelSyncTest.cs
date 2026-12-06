@@ -6,7 +6,7 @@ using Com.Ctrip.Framework.Apollo.Util.Http;
 using Moq;
 using Moq.Protected;
 using Xunit;
-#if NET8_0_OR_GREATER
+#if NET
 using Apollo.TestServer;
 #endif
 
@@ -71,7 +71,7 @@ public class LabelSyncTest
         }
     }
 
-#if NET8_0_OR_GREATER
+#if NET
     [Fact]
     public async Task LabelSelectsGrayReleaseOnApolloServer()
     {
