@@ -16,6 +16,22 @@ namespace Apollo.Tests;
 public class IncrementalSyncTest
 {
     [Fact]
+    public void NotificationDictionaryKeysPreserveCase()
+    {
+        var messages = new ApolloNotificationMessages
+        {
+            Details = new Dictionary<string, long> { ["SampleApp+default+application"] = 42 }
+        };
+
+        var json = JsonUtil.Serialize(messages);
+        using var document = JsonDocument.Parse(json);
+        var entry = Assert.Single(document.RootElement.GetProperty("details").EnumerateObject());
+
+        Assert.Equal("SampleApp+default+application", entry.Name);
+        Assert.Equal(42, entry.Value.GetInt64());
+    }
+
+    [Fact]
     public void MergeChangesWithoutMutatingPreviousSnapshot()
     {
         var previous = new ApolloConfig

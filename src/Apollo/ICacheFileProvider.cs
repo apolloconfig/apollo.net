@@ -4,16 +4,16 @@ namespace Com.Ctrip.Framework.Apollo;
 
 public interface ICacheFileProvider
 {
-    Task<Properties> Get(string configFile);
+    Task<Properties?> Get(string configFile);
 
     Task Save(string configFile, Properties properties);
 }
 
 public class LocalPlaintextCacheFileProvider : ICacheFileProvider
 {
-    public async Task<Properties> Get(string configFile)
+    public async Task<Properties?> Get(string configFile)
     {
-        if (!File.Exists(configFile)) return new();
+        if (!File.Exists(configFile)) return null;
 #if NETFRAMEWORK
         using var reader = new FileStream(configFile, FileMode.Open);
 #else

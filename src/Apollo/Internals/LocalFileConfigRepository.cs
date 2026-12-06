@@ -116,29 +116,34 @@ internal class LocalFileConfigRepository : AbstractConfigRepository, IRepository
             // If the config fails to be obtained at startup and there is no local cache, wait until successful or timeout.
             if (_fileProperties == null)
             {
-                using var cts = new CancellationTokenSource();
+                var waiter = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _tcs = waiter;
 
-                await Task.WhenAny((_tcs = new()).Task, Task.Delay(_options.StartupTimeout, cts.Token))
-                    .ConfigureAwait(false);
+                if (_fileProperties == null)
+                {
+                    using var cts = new CancellationTokenSource();
 
-                cts.Cancel();
+                    await Task.WhenAny(waiter.Task, Task.Delay(_options.StartupTimeout, cts.Token))
+                        .ConfigureAwait(false);
+                    cts.Cancel();
+                }
+
+                Interlocked.CompareExchange(ref _tcs, null, waiter);
             }
         }
     }
 
     public async Task OnRepositoryChange(string namespaceName, Properties newProperties)
     {
-        Interlocked.Exchange(ref _tcs, null)?.TrySetResult(null);
-
         await UpdateFileProperties(new(newProperties)).ConfigureAwait(false);
+
+        Interlocked.Exchange(ref _tcs, null)?.TrySetResult(null);
 
         await FireRepositoryChange(namespaceName, GetConfig()).ConfigureAwait(false);
     }
 
     private async Task UpdateFileProperties(Properties newProperties)
     {
-        if (_baseDir == null) return;
-
         await _lock.WaitAsync().ConfigureAwait(false);
 
         try
@@ -147,7 +152,8 @@ internal class LocalFileConfigRepository : AbstractConfigRepository, IRepository
 
             _fileProperties = newProperties;
 
-            await PersistLocalCacheFile(_baseDir, Namespace).ConfigureAwait(false);
+            if (_baseDir != null)
+                await PersistLocalCacheFile(_baseDir, Namespace).ConfigureAwait(false);
         }
         finally
         {

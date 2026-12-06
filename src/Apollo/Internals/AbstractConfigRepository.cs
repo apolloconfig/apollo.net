@@ -52,22 +52,26 @@ internal abstract class AbstractConfigRepository(string @namespace) : IConfigRep
         await _waitHandle.WaitAsync().ConfigureAwait(false);
         try
         {
-            listeners = _listeners.ToArray();
+            listeners = [.. _listeners];
         }
         finally
         {
             _waitHandle.Release();
         }
 
-        try
+        async Task Notify(IRepositoryChangeListener listener)
         {
-            await Task.WhenAll(listeners.Select(listener =>
-                listener.OnRepositoryChange(namespaceName, newProperties))).ConfigureAwait(false);
+            try
+            {
+                await listener.OnRepositoryChange(namespaceName, newProperties).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Logger().Error($"Failed to invoke repository change listener {listener.GetType()}.", ex);
+            }
         }
-        catch (Exception ex)
-        {
-            Logger().Error($"Failed to invoke repository change listener.", ex);
-        }
+
+        await Task.WhenAll(listeners.Select(Notify)).ConfigureAwait(false);
     }
 
     #region Dispose
