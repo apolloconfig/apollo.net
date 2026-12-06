@@ -7,7 +7,8 @@
 
 　　与Microsoft.Extensions.Configuration集成请使用Com.Ctrip.Framework.Apollo.Configuration包
 　　与System.Configuration.ConfigurationManager集成(.net 4.7.1及以后版本)请使用Com.Ctrip.Framework.Apollo.ConfigurationManager包
-　　直接使用ApolloConfigurationManager请使用Com.Ctrip.Framework.Apollo.Configuration或者Com.Ctrip.Framework.Apollo.ConfigurationManager
+　　直接集成Microsoft.Extensions.Configuration请使用Com.Ctrip.Framework.Apollo.Configuration
+　　集成System.Configuration.ConfigurationManager请使用Com.Ctrip.Framework.Apollo.ConfigurationManager
 
 $(PackageReleaseNotes)</Description>
     <RootNamespace>Com.Ctrip.Framework.Apollo</RootNamespace>
@@ -26,20 +27,6 @@ $(PackageReleaseNotes)</Description>
   </ItemGroup>
 
   <ItemGroup>
-    <Service Include="{508349b6-6b84-4df5-91f0-309beebad82d}" />
-    <Compile Update="ConfigExtensions.cs">
-      <DependentUpon>ConfigExtensions.tt</DependentUpon>
-    </Compile>
-    <Compile Update="ConfigExtensions.generated.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>ConfigExtensions.tt</DependentUpon>
-    </Compile>
-    <None Update="ConfigExtensions.tt">
-      <Generator>TextTemplatingFileGenerator</Generator>
-      <LastGenOutput>ConfigExtensions.generated.cs</LastGenOutput>
-    </None>
-
     <Compile Update="Resources.Designer.cs">
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>

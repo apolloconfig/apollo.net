@@ -3,7 +3,7 @@ using Com.Ctrip.Framework.Apollo.Internals;
 using Moq;
 using Moq.Protected;
 using Xunit;
-#if NET8_0_OR_GREATER
+#if NET
 using Apollo.TestServer;
 #endif
 
@@ -11,7 +11,7 @@ namespace Apollo.Tests;
 
 public class ConfigServiceLocatorTest
 {
-#if NET8_0_OR_GREATER
+#if NET
     [Fact]
     public async Task DiscoversConfigServiceFromApollo3()
     {

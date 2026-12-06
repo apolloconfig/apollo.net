@@ -40,6 +40,6 @@ public static class ApolloConfigurationExtensions
     {
         /// <param name="key">apollo config prefix</param>
         public IApolloConfigurationBuilder AddApollo(string key = "apollo") =>
-            manager.AddApollo(manager.Build().GetSection(key));
+            manager.AddApollo(manager.GetSection(key));
     }
 }

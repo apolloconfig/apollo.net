@@ -8,7 +8,7 @@
 $(PackageReleaseNotes)</Description>
     <PackageTags>$(PackageTags) yml yaml</PackageTags>
     <RootNamespace>Com.Ctrip.Framework.Apollo.ConfigAdapter</RootNamespace>
-    <TargetFrameworks>net471;net8.0;net11.0</TargetFrameworks>
+    <TargetFrameworks>net471;net8.0</TargetFrameworks>
     <Version>$(ApolloVersion).0</Version>
   </PropertyGroup>
 

@@ -22,16 +22,22 @@ internal sealed class HttpUtil(IApolloOptions options) : IDisposable
 
         using var response = await httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
 
-        return response.StatusCode switch
+        switch (response.StatusCode)
         {
-            HttpStatusCode.OK when IsJsonContentType(response.Content.Headers.ContentType?.MediaType) =>
-                new(response.StatusCode, await response.Content
-                    .ReadFromJsonAsync<T>(JsonUtil.JsonSettings, cancellationToken).ConfigureAwait(false)),
-            HttpStatusCode.OK => throw new ApolloConfigException(
-                $"Response content type is not json: {response.Content.Headers.ContentType?.MediaType ?? "`empty`"}"),
-            HttpStatusCode.NotModified => new(response.StatusCode),
-            _ => throw new ApolloConfigStatusCodeException(response.StatusCode, $"Get operation failed for {url}")
-        };
+            case HttpStatusCode.OK:
+                var content = response.Content;
+                if (content == null || !IsJsonContentType(content.Headers.ContentType?.MediaType))
+                    throw new ApolloConfigException(
+                        $"Response content type is not json: {content?.Headers.ContentType?.MediaType ?? "`empty`"}");
+
+                return new(response.StatusCode,
+                    await content.ReadFromJsonAsync<T>(JsonUtil.JsonSettings, cancellationToken).ConfigureAwait(false));
+
+            case HttpStatusCode.NotModified:
+                return new(response.StatusCode);
+        }
+
+        throw new ApolloConfigStatusCodeException(response.StatusCode, $"Get operation failed for {url}");
 
         static bool IsJsonContentType(string? mediaType) => !string.IsNullOrEmpty(mediaType) &&
 #if NETFRAMEWORK

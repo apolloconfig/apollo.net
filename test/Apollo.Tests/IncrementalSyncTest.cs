@@ -3,7 +3,7 @@ using Com.Ctrip.Framework.Apollo.Core.Dto;
 using Com.Ctrip.Framework.Apollo.Exceptions;
 using Com.Ctrip.Framework.Apollo.Internals;
 using Com.Ctrip.Framework.Apollo.Util.Http;
-#if NET8_0_OR_GREATER
+#if NET
 using Apollo.TestServer;
 #endif
 using Moq;
@@ -262,7 +262,7 @@ public class IncrementalSyncTest
         }
     }
 
-#if NET8_0_OR_GREATER
+#if NET
     [Fact]
     public async Task ApolloServerReturnsIncrementalChanges()
     {
