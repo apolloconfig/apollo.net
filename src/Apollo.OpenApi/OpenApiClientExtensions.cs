@@ -41,7 +41,8 @@ internal static class OpenApiClientExtensions
 
             await AssertResponse(response).ConfigureAwait(false);
 
-            return await response.Content.ReadFromJsonAsync<TResponse>(Options, cancellationToken).ConfigureAwait(false);
+            var body = await ReadContent(response, cancellationToken).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(body) ? default : JsonSerializer.Deserialize<TResponse>(body!, Options);
         }
 
         public async Task<bool> Delete(string url, CancellationToken cancellationToken)
@@ -67,7 +68,8 @@ internal static class OpenApiClientExtensions
 
             await AssertResponse(response).ConfigureAwait(false);
 
-            return await response.Content.ReadFromJsonAsync<TResponse>(Options, cancellationToken).ConfigureAwait(false);
+            var body = await ReadContent(response, cancellationToken).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(body) ? default : JsonSerializer.Deserialize<TResponse>(body!, Options);
         }
 
         public async Task Send(string url, HttpMethod method, object data, CancellationToken cancellationToken)
@@ -102,12 +104,8 @@ internal static class OpenApiClientExtensions
 
             await AssertResponse(response).ConfigureAwait(false);
 
-#if NET8_0_OR_GREATER
-            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-#else
-            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-#endif
-            return string.IsNullOrWhiteSpace(body) ? default : JsonSerializer.Deserialize<TResponse>(body, Options);
+            var body = await ReadContent(response, cancellationToken).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(body) ? default : JsonSerializer.Deserialize<TResponse>(body!, Options);
         }
     }
 
@@ -115,23 +113,42 @@ internal static class OpenApiClientExtensions
     {
         if (response.StatusCode < HttpStatusCode.BadRequest) return;
 
-        var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        var body = await ReadContent(response, default).ConfigureAwait(false) ?? string.Empty;
 
         Exception ex;
-        try
+        if (string.IsNullOrWhiteSpace(body))
         {
-            var msg = JsonSerializer.Deserialize<ExceptionMessage>(body, Options);
-
-            ex = msg == null
-                ? new(response.StatusCode, response.ReasonPhrase, body)
-                : new ApolloOpenApiException(response.StatusCode, string.IsNullOrEmpty(response.ReasonPhrase) ? msg.Exception : response.ReasonPhrase, msg.Message);
+            ex = new ApolloOpenApiException(response.StatusCode, response.ReasonPhrase, body);
         }
-        catch (Exception e)
+        else
         {
-            ex = new ApolloOpenApiException(response.StatusCode, response.ReasonPhrase, body, e);
+            try
+            {
+                var msg = JsonSerializer.Deserialize<ExceptionMessage>(body, Options);
+
+                ex = msg == null
+                    ? new(response.StatusCode, response.ReasonPhrase, body)
+                    : new ApolloOpenApiException(response.StatusCode,
+                        string.IsNullOrEmpty(response.ReasonPhrase) ? msg.Exception : response.ReasonPhrase, msg.Message);
+            }
+            catch (Exception e)
+            {
+                ex = new ApolloOpenApiException(response.StatusCode, response.ReasonPhrase, body, e);
+            }
         }
 
         throw ex;
+    }
+
+    private static async Task<string?> ReadContent(HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        if (response.Content == null) return null;
+#if NET
+        return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+#else
+        return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+#endif
     }
 
     private sealed record ExceptionMessage(string Message, string Exception);
