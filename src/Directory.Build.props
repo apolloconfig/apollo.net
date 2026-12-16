@@ -11,10 +11,10 @@
     <ApolloVersion>3.0</ApolloVersion>
     <AssemblyVersion>$(ApolloVersion).0</AssemblyVersion>
     <DebugSymbols>True</DebugSymbols>
+    <DebugType>embedded</DebugType>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <GeneratePackageOnBuild Condition="'$(Configuration)' == 'Release'">True</GeneratePackageOnBuild>
     <PackageOutputPath>$(SolutionDir)\src\.packages</PackageOutputPath>
-    <IncludeSymbols>True</IncludeSymbols>
     <PackageIcon>icon.png</PackageIcon>
     <PackageTags>apollo configcenter configuration ctrip</PackageTags>
     <PackageIcon>icon.png</PackageIcon>
